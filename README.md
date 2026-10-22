@@ -26,8 +26,8 @@
 ## 🚀 Getting Started
 
 ```bash
-git clone https://github.com/Sugamdeol/NutriScan-Ai.git
-cd NutriScan-Ai
+git clone https://github.com/Sugamdeol/CalcuBite.git
+cd CalcuBite
 python -m http.server 8080
 ```
 
