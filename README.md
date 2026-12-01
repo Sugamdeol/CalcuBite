@@ -46,8 +46,8 @@ Do not use generated mockups. (Screenshots not yet added.)
 1. **Barcode** — the barcode is decoded on your device (ZXing) and looked
    up in Open Food Facts. No account, no key.
 2. **Photo or label** — the image is sent to a small serverless function
-   (`api/gemini.js`), which calls the Gemini API with the key kept on the
-   server. The key is never in the client code. The proxy enforces
+   (`api/gemini.js`), which calls Gemini models through Arena with the key
+   kept on the server. The key is never in the client code. The proxy enforces
    server-side JSON mode, clamps tokens/temperature, caps bodies at
    4 MB, and has a best-effort per-IP limit.
 3. **Diary** — everything you log is stored on your device
@@ -60,9 +60,8 @@ never invents numbers for missing data — missing values stay missing.
 ## Tech stack
 
 - **Vanilla JavaScript** · HTML · CSS (no framework, no build step)
-- **AI:** Gemini via the Vercel serverless function `api/gemini.js`
-  (models tried in order: `gemini-3.5-flash-lite`, `gemini-3.8-flash`,
-  `gemini-2.5-flash-lite`; 42-second overall deadline)
+- **AI:** GPT-6 Luna via Arena through the Vercel serverless function `api/gemini.js`
+  (models tried in order: `gpt-6-luna`, `gemini-3.8-flash`, `gemini-4-hydrogen`; 42-second overall deadline)
 - **Food database:** [Open Food Facts](https://world.openfoodfacts.org)
   (free, no key)
 - **Barcode:** ZXing (`vendor/zxing.min.js`)
@@ -95,10 +94,10 @@ work on a plain static server** — it needs the serverless function below.
 Deploy to Vercel, or run `vercel dev`, with the environment variable:
 
 ```
-GEMINI_KEY=<your Gemini API key>
+ARENA_API_KEY=<your Arena API key>
 ```
 
-Without `GEMINI_KEY` the AI endpoint answers 503 and the app falls back to
+Without `ARENA_API_KEY` the AI endpoint answers 503 and the app falls back to
 food-database search. The key stays on the server; never put it in client
 JavaScript.
 
@@ -123,7 +122,7 @@ CalcuBite/
 ├── presentation.js     # Result cards and charts
 ├── onboarding.js       # First-run profile setup (deferred to first result)
 ├── workspace.js        # App workspace / navigation
-├── api/gemini.js       # Vercel serverless Gemini proxy (GEMINI_KEY)
+├── api/gemini.js       # Vercel serverless Arena proxy (ARENA_API_KEY)
 ├── sw.js               # Service worker
 ├── manifest.json       # PWA manifest
 ├── vendor/zxing.min.js # Barcode decoding
@@ -142,8 +141,8 @@ node --test tests/*.test.js
 - Your diary, profile, goals and history live on your device only.
   Cloud sync is off at launch. There is no login and nothing that
   identifies you.
-- Food photos sent for AI analysis go to the Gemini API via the serverless
-  function. Barcode lookups go to Open Food Facts.
+- Food photos sent for AI analysis go to Gemini models via Arena through
+  the serverless function. Barcode lookups go to Open Food Facts.
 - To erase everything on this device, clear the site's storage in your
   browser (or run `cbDeleteAllLocalData()` in the console — it wipes the
   local CalcuBite keys and reloads).
