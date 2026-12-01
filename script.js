@@ -1,5 +1,5 @@
 // Global variables
-let currentMode = 'label'; // Default mode is label analysis
+let currentMode = 'food'; // Default mode is food (meal photo) analysis
 let conversationHistory = [];
 let currentTheme = 'light';
 let analysisData = null;
@@ -37,6 +37,15 @@ const macroSection = document.getElementById('macronutrient-section');
 const AI_PROXY_URL = '/api/gemini';
 
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Never show a raw HTTP code or developer string to the user.
+function friendlyAiError(err) {
+  const m = (err && err.message) || '';
+  if (/busy|429|503|unavailable/i.test(m)) return 'The AI is busy right now. Try again in a minute — or search the food database instead.';
+  if (/HTTP|timed out|timeout/i.test(m)) return 'That took too long — check your connection and try again.';
+  if (/pars|unreadable|did not contain/i.test(m)) return "That photo didn't give a clear result. Try a closer, brighter photo, or type what you ate.";
+  return "That didn't work — check your connection and try again, or type what you ate instead.";
+}
 
 // Convert OpenAI-style messages (system/user/assistant, text + image_url
 // content parts) into Gemini generateContent format.
@@ -100,7 +109,8 @@ async function aiChat(messages, opts = {}) {
       continue;
     }
     if (!res.ok) {
-      throw new Error('AI service error: HTTP ' + res.status);
+      if (res.status === 429 || res.status === 503) throw new Error('The AI service is busy right now (high demand). Please try again in a minute.');
+      throw new Error('The AI service could not finish that request. Please try again.');
     }
     const data = await res.json();
     const parts = data && data.candidates && data.candidates[0] &&
@@ -347,7 +357,7 @@ captureBtn.addEventListener('click', async () => {
   } catch (err) {
     if (err.name === 'AbortError') return;
     errorDiv.style.display = 'block';
-    errorDiv.textContent = 'Error processing image: ' + err.message;
+    errorDiv.textContent = friendlyAiError(err);
     loadingDiv.style.display = 'none';
   }
 });
@@ -403,7 +413,7 @@ fileInput.addEventListener('change', async e => {
           await analyzeImage(base64Image);
         } catch (err) {
           errorDiv.style.display = 'block';
-          errorDiv.textContent = 'Error processing image: ' + err.message;
+          errorDiv.textContent = friendlyAiError(err);
           loadingDiv.style.display = 'none';
         }
       };
@@ -756,6 +766,10 @@ Your response MUST be valid JSON with this structure:
 
   // Display the results
   displayResults(analysisData);
+  // Keep the scanned photo for the share card (never stored in localStorage).
+  if (analysisData) {
+    try { analysisData.photoDataUrl = document.getElementById('canvas')?.toDataURL('image/jpeg'); } catch (_) { /* no photo kept */ }
+  }
   loadingDiv.style.display = 'none';
 
   // AI result: clear any stale verified-product banner, enable diary add
@@ -764,6 +778,14 @@ Your response MUST be valid JSON with this structure:
   if (window.diary) window.diary.updateAddButton();
   
   } finally { window.cb.finishTask(task); }
+}
+
+// Macro bars, or an honest "Not provided" when the AI gave no split.
+// Never invent a default split (the old code used 25/50/25 for every food).
+function macroBarsHtml(mr, nutrition) {
+  if (!mr) return '<div class="nutrition-item"><small>Macro split</small><div class="nutrition-value">Not provided</div><small>The AI did not report a macro split for this estimate.</small></div>';
+  const item = (label, key, color) => '<div class="nutrition-item"><small>' + label + '</small><div class="nutrition-value">' + (nutrition[key] || 'N/A') + '</div><div class="progress-bar"><div class="progress" style="width: ' + (mr[key] || 0) + '%; background-color: ' + color + ';"></div></div><small>' + (mr[key] || 0) + '% of calories</small></div>';
+  return item('Protein', 'protein', 'var(--primary)') + item('Carbs', 'carbs', 'var(--secondary)') + item('Fat', 'fat', 'var(--warning)');
 }
 
 // Display results function - updated to handle gym mode
@@ -860,37 +882,14 @@ function displayResults(data) {
     `;
   } else if (currentMode === 'food') {
     // For food mode, show macronutrient ratio
-    const macroRatio = nutrition.macroRatio || { protein: 25, carbs: 50, fat: 25 };
+    const macroRatio = nutrition.macroRatio || null;
     
     nutritionBreakdownEl.innerHTML = `
       <div class="nutrition-item">
         <small>Calories</small>
         <div class="nutrition-value">${nutrition.calories || 'N/A'}</div>
       </div>
-      <div class="nutrition-item">
-        <small>Protein</small>
-        <div class="nutrition-value">${nutrition.protein || 'N/A'}</div>
-        <div class="progress-bar">
-          <div class="progress" style="width: ${macroRatio.protein}%; background-color: var(--primary);"></div>
-        </div>
-        <small>${macroRatio.protein}% of calories</small>
-      </div>
-      <div class="nutrition-item">
-        <small>Carbs</small>
-        <div class="nutrition-value">${nutrition.carbs || 'N/A'}</div>
-        <div class="progress-bar">
-          <div class="progress" style="width: ${macroRatio.carbs}%; background-color: var(--secondary);"></div>
-        </div>
-        <small>${macroRatio.carbs}% of calories</small>
-      </div>
-      <div class="nutrition-item">
-        <small>Fat</small>
-        <div class="nutrition-value">${nutrition.fat || 'N/A'}</div>
-        <div class="progress-bar">
-          <div class="progress" style="width: ${macroRatio.fat}%; background-color: var(--warning);"></div>
-        </div>
-        <small>${macroRatio.fat}% of calories</small>
-      </div>
+      ${macroBarsHtml(macroRatio, nutrition)}
     `;
     
     // Add vitamins and minerals if available
@@ -917,37 +916,14 @@ function displayResults(data) {
     }
   } else if (currentMode === 'gym') {
     // For gym mode, show macronutrient ratio with workout emphasis
-    const macroRatio = nutrition.macroRatio || { protein: 25, carbs: 50, fat: 25 };
+    const macroRatio = nutrition.macroRatio || null;
     
     nutritionBreakdownEl.innerHTML = `
       <div class="nutrition-item">
         <small>Calories</small>
         <div class="nutrition-value">${nutrition.calories || 'N/A'}</div>
       </div>
-      <div class="nutrition-item">
-        <small>Protein</small>
-        <div class="nutrition-value">${nutrition.protein || 'N/A'}</div>
-        <div class="progress-bar">
-          <div class="progress" style="width: ${macroRatio.protein}%; background-color: var(--primary);"></div>
-        </div>
-        <small>${macroRatio.protein}% of calories</small>
-      </div>
-      <div class="nutrition-item">
-        <small>Carbs</small>
-        <div class="nutrition-value">${nutrition.carbs || 'N/A'}</div>
-        <div class="progress-bar">
-          <div class="progress" style="width: ${macroRatio.carbs}%; background-color: var(--secondary);"></div>
-        </div>
-        <small>${macroRatio.carbs}% of calories</small>
-      </div>
-      <div class="nutrition-item">
-        <small>Fat</small>
-        <div class="nutrition-value">${nutrition.fat || 'N/A'}</div>
-        <div class="progress-bar">
-          <div class="progress" style="width: ${macroRatio.fat}%; background-color: var(--warning);"></div>
-        </div>
-        <small>${macroRatio.fat}% of calories</small>
-      </div>
+      ${macroBarsHtml(macroRatio, nutrition)}
     `;
     
     // Add electrolytes if available
@@ -1368,6 +1344,10 @@ function displayResults(data) {
       source: original.productMeta?.source || 'ai'
     });
   }
+
+  // First result landed: record a streak day and offer install (once).
+  if (window.cbViral && window.cbViral.recordScanDay) window.cbViral.recordScanDay();
+  if (typeof showInstallBanner === 'function') showInstallBanner();
 }
 
 function createNutritionChart(data) {
@@ -1669,8 +1649,8 @@ function showDashboard(focusReport = false) {
                       <i class="fas fa-bolt"></i>
                     </div>
                     <div class="stat-data">
-                      <h4>Scans Remaining</h4>
-                      <p id="dashboard-scans-remaining">0</p>
+                      <h4>Cost</h4>
+                      <p id="dashboard-scans-remaining">Free</p>
                     </div>
                   </div>
                 </div>
@@ -1751,12 +1731,12 @@ function showDashboard(focusReport = false) {
       if (focusReport === true) dashboardModal.querySelector('.diary-dashboard-section')?.scrollIntoView({block:'start',behavior:'instant'});
     }).catch(error => {
       console.error('Error showing dashboard:', error);
-      alert('Error loading dashboard data. Please try again.');
+      window.cbToast?.("Couldn't load the dashboard. Try again.");
     });
     
   } catch (error) {
     console.error('Error showing dashboard:', error);
-    alert('Error showing dashboard: ' + error.message);
+    window.cbToast?.("Couldn't open the dashboard. Try again.");
   }
 }
 
@@ -1803,7 +1783,7 @@ function updateDashboardUI() {
   const lastScanEl = document.getElementById('dashboard-last-scan');
   
   if (totalScansEl) totalScansEl.textContent = userDashboardData.scans?.length || 0;
-  if (scansRemainingEl) scansRemainingEl.textContent = 'Unlimited';
+  if (scansRemainingEl) scansRemainingEl.textContent = 'Free';
   
   // Last scan date
   if (lastScanEl) {
@@ -2060,7 +2040,7 @@ async function saveGoal() {
     });
 
     if (!result.ok && result.duplicate) {
-      alert('You already have this goal in your dashboard.');
+      window.cbToast?.('You already have this goal in your dashboard.');
       return;
     }
     
@@ -2077,7 +2057,7 @@ async function saveGoal() {
     
   } catch (error) {
     console.error('Error saving goal:', error);
-    alert('Error saving goal: ' + error.message);
+    window.cbToast?.("Couldn't save that goal. Try again.");
   }
 }
 
@@ -2100,7 +2080,7 @@ async function deleteGoal(goalId) {
     
   } catch (error) {
     console.error('Error deleting goal:', error);
-    alert('Error deleting goal: ' + error.message);
+    window.cbToast?.("Couldn't delete that goal. Try again.");
   }
 }
 
@@ -2114,17 +2094,21 @@ if (dashboardLink) {
 }
 
 // Theme toggle functionality
+// Inline SVGs (Font Awesome Free 6.4.0, CC BY 4.0), same art as app.html:
+// the toggle must keep working even if the icon CDN fails.
+const ICON_SUN = '<svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>';
 function toggleTheme() {
   const body = document.body;
   const themeToggle = document.getElementById('theme-toggle');
-  
+
   if (currentTheme === 'light') {
     body.classList.add('dark-theme');
-    themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+    themeToggle.innerHTML = ICON_SUN;
     currentTheme = 'dark';
   } else {
     body.classList.remove('dark-theme');
-    themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+    themeToggle.innerHTML = ICON_MOON;
     currentTheme = 'light';
   }
   window.cb.storage.set('cb_theme', currentTheme);
@@ -2322,15 +2306,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   
-  // Handle demo button click
-  const demoBtn = document.getElementById('hero-demo-btn');
-  if (demoBtn) {
-    demoBtn.addEventListener('click', () => {
-      // You can show a demo video modal here
-      alert('Demo functionality coming soon!');
-    });
-  }
-  
   // AI Chat submit button
   const aiSubmitBtn = document.getElementById('ai-submit-button');
   if (aiSubmitBtn) {
@@ -2425,10 +2400,8 @@ window.addEventListener('beforeinstallprompt', (e) => {
   // Stash the event so it can be triggered later
   deferredPrompt = e;
   
-  // Show install banner after 3 seconds
-  setTimeout(() => {
-    showInstallBanner();
-  }, 3000);
+  // Install banner is NOT shown on load. It fires once, after the first
+  // result lands (see displayResults), so the prompt follows value.
 });
 
 // Function to show install banner

@@ -2,33 +2,65 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script>
+    // Returning users go straight to the app, before first paint.
+    // New users (no local data) stay on this landing page.
+    // Add ?landing=1 to the URL to see this page anyway.
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get('landing')) return;
+        function has(key) {
+          var v;
+          try { v = localStorage.getItem(key); } catch (e) { return false; }
+          if (!v) return false;
+          try {
+            var d = JSON.parse(v);
+            if (Array.isArray(d)) return d.length > 0;
+            if (d && typeof d === 'object') {
+              if (d.days) return Object.keys(d.days).length > 0;
+              return Object.keys(d).length > 0;
+            }
+            return true;
+          } catch (e) { return true; }
+        }
+        if (localStorage.getItem('cb_onboarded_v1') || has('cb_profile') ||
+            has('cb_history') || has('cb_diary') || has('cb_goals')) {
+          location.replace('/app.html' + location.search);
+        }
+      } catch (e) { /* storage unavailable: stay on the landing page */ }
+    })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CalcuBite AI — Know what's really in your food</title>
-    <meta name="description" content="Scan barcodes, snap meal photos, search 3M+ foods. CalcuBite AI gives you instant nutrition insights, a personal food diary and weekly AI reports. No signup needed.">
+    <meta name="description" content="Scan barcodes, snap meal photos, search foods. CalcuBite AI gives you instant nutrition insights, a personal food diary and weekly AI reports. No signup needed.">
     <meta name="keywords" content="food analysis, nutrition, AI, food scanner, barcode scanner, calorie counter, food diary, health, diet">
     <meta property="og:title" content="CalcuBite AI — Know what's really in your food">
-    <meta property="og:description" content="Scan barcodes, snap meal photos, search 3M+ foods. Instant nutrition insights with zero signup.">
+    <meta property="og:description" content="Scan barcodes, snap meal photos, search foods. Instant nutrition insights with zero signup.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://calcubite.vercel.app">
-    <meta property="og:image" content="/logo.png">
+    <meta property="og:url" content="https://calcubite.vercel.app/">
+    <link rel="canonical" href="https://calcubite.vercel.app/">
+    <meta property="og:image" content="https://calcubite.vercel.app/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CalcuBite AI — Know what's really in your food">
-    <meta name="twitter:description" content="Scan barcodes, snap meal photos, search 3M+ foods. Instant nutrition insights with zero signup.">
-    <meta name="twitter:image" content="/logo.png">
+    <meta name="twitter:description" content="Scan barcodes, snap meal photos, search foods. Instant nutrition insights with zero signup.">
+    <meta name="twitter:image" content="https://calcubite.vercel.app/og-image.jpg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#D7FE3F">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CalcuBite">
-    <link rel="apple-touch-icon" href="/6233209994745069536_120.jpg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #16a34a;
-            --primary-dark: #15803d;
-            --secondary: #facc15;
+            --primary: #E854B6;
+            --primary-dark: #8B225F;
+            --secondary: #D7FE3F;
             --bg-primary: #f6efe2;
             --bg-secondary: #ffffff;
             --bg-tertiary: #ece2cd;
@@ -265,7 +297,7 @@
                 <div class="trust-row">
                     <span><i class="fa-solid fa-user-slash"></i> No account required</span>
                     <span><i class="fa-solid fa-box-open"></i> Open Food Facts lookup</span>
-                    <span><i class="fa-solid fa-wifi"></i> Saved diary available offline</span>
+                    <span><i class="fa-solid fa-wifi"></i> Diary saved on your device</span>
                     <span><i class="fa-solid fa-microphone"></i> Voice search</span>
                 </div>
 
@@ -286,7 +318,7 @@
                             <text x="21" y="21" text-anchor="middle" dominant-baseline="central">70%</text>
                         </svg>
                         <div class="pr-info">
-                            <strong>On track 💪</strong>
+                            <strong>On track</strong>
                             <small>Protein 62/90g · Carbs 180/240g · Fat 38/60g</small>
                         </div>
                     </div>
@@ -384,7 +416,12 @@
         </div>
     </footer>
 
+    <script src="/viral.js"></script>
     <script>
+        // Referral (?ref=CB-XXXX): remember who invited this device.
+        document.addEventListener('DOMContentLoaded', () => {
+          try { window.cbViral && window.cbViral.readRefParam(); } catch (_) { /* non-critical */ }
+        });
         // Register service worker (same as app)
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {

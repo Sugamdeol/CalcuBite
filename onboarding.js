@@ -9,7 +9,7 @@
   const STEPS = [
     {
       icon: 'fa-wand-magic-sparkles',
-      title: 'Welcome to CalcuBite 👋',
+      title: 'Welcome to CalcuBite',
       body: `
         <p>Look up a food label, estimate a meal, and keep a diary you can review.</p>
         <ul class="onb-list">
@@ -26,16 +26,16 @@
         <p>Tell us a little about yourself and CalcuBite will personalize ratings, advice and your daily calorie target. Skip anything you like.</p>
         <div class="onb-form">
           <div class="onb-row">
-            <div class="form-group"><label>Age</label><input type="number" id="onb-age" min="10" max="100" placeholder="e.g. 25"></div>
-            <div class="form-group"><label>Sex</label>
+            <div class="form-group"><label for="onb-age">Age</label><input type="number" id="onb-age" min="10" max="100" placeholder="e.g. 25"></div>
+            <div class="form-group"><label for="onb-sex">Sex</label>
               <select id="onb-sex"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option></select>
             </div>
           </div>
           <div class="onb-row">
-            <div class="form-group"><label>Height (cm)</label><input type="number" id="onb-height" min="100" max="250" placeholder="e.g. 170"></div>
-            <div class="form-group"><label>Weight (kg)</label><input type="number" id="onb-weight" min="30" max="250" placeholder="e.g. 65"></div>
+            <div class="form-group"><label for="onb-height">Height (cm)</label><input type="number" id="onb-height" min="100" max="250" placeholder="e.g. 170"></div>
+            <div class="form-group"><label for="onb-weight">Weight (kg)</label><input type="number" id="onb-weight" min="30" max="250" placeholder="e.g. 65"></div>
           </div>
-          <div class="form-group"><label>Your goal</label>
+          <div class="form-group"><label for="onb-goal">Your goal</label>
             <select id="onb-goal">
               <option value="">No specific goal</option>
               <option value="lose-weight">Lose weight</option>
@@ -43,7 +43,7 @@
               <option value="gain-muscle">Build muscle</option>
             </select>
           </div>
-          <div class="form-group"><label>Dietary preference</label>
+          <div class="form-group"><label for="onb-diet">Dietary preference</label>
             <select id="onb-diet">
               <option value="">No preference</option>
               <option value="vegetarian">Vegetarian</option>
@@ -59,11 +59,11 @@
       title: 'You\'re all set!',
       body: `
         <ul class="onb-list">
-          <li><i class="fas fa-infinity"></i> <strong>Unlimited &amp; free</strong> — no account, no limits</li>
+          <li><i class="fas fa-bolt"></i> <strong>Free</strong> — no account needed</li>
           <li><i class="fas fa-mobile-screen"></i> <strong>Installable</strong> — add to your home screen for the full app feel</li>
           <li><i class="fas fa-wifi"></i> <strong>Works offline</strong> — the app itself loads without internet</li>
         </ul>
-        <p class="onb-go">Scan your first food now 🍎</p>`
+        <p class="onb-go">Scan your first food now</p>`
     }
   ];
 
@@ -120,7 +120,7 @@
       if (isFinite(height)) health.heightCm = height;
       if (isFinite(weight)) health.weightKg = weight;
       if (goal) health.goal = goal;
-      if (diet) health.dietaryPreference = diet;
+      if (diet) health.dietary = diet; // must match auth.js / script.js key
       if (Object.keys(health).length) {
         try { window.auth.updateProfile({ health }); } catch (e) { /* non-critical */ }
       }
@@ -132,7 +132,7 @@
       overlay.classList.add('closing');
       setTimeout(() => overlay.remove(), 350);
       if (window.diary) window.diary.renderTodayStrip(); // refresh targets with new profile
-      if (window.cbToast) window.cbToast('Welcome to CalcuBite! 🎉');
+      if (window.cbToast) window.cbToast('Welcome to CalcuBite!');
     }
 
     nextBtn.addEventListener('click', () => {
@@ -150,8 +150,16 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem(FLAG)) return;
-    // small delay so the app paints first
-    setTimeout(buildOverlay, 400);
+    // Demo deep link (?demo=dal/dosa/chai): no overlay at all.
+    if (new URLSearchParams(location.search).get('demo')) return;
+    // Defer until the first result lands (or 60 s, whichever first),
+    // so a first-time visitor gets value before a form.
+    const started = Date.now();
+    const tick = () => {
+      if (document.getElementById('results')?.style.display === 'block' || Date.now() - started > 60000) { buildOverlay(); return; }
+      setTimeout(tick, 2000);
+    };
+    setTimeout(tick, 400);
   });
 
   window.onboarding = { reset: () => localStorage.removeItem(FLAG) };

@@ -1,0 +1,8 @@
+# CalcuBite — robots.txt (NEW FILE, did not exist; live site 404s on it today)
+# Place at repo root so it deploys to https://calcubite.vercel.app/robots.txt
+User-agent: *
+Allow: /
+Allow: /app.html
+Disallow: /api/
+
+Sitemap: https://calcubite.vercel.app/sitemap.xml

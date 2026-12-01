@@ -31,11 +31,37 @@
     return clean;
   }
   function parseAnalysis(text) {
-    const trimmed = String(text).trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
-    let data;
-    try { data = JSON.parse(trimmed); } catch { throw new Error('The AI returned an unreadable result. Please retry with a clearer photo or description.'); }
-    if (!data || Array.isArray(data) || typeof data !== 'object' || (!data.nutritionEstimate && !data.foodIdentification && !data.ingredients)) {
+    // V2: fence strip -> brace extraction -> trailing-comma repair.
+    // A macro split that does not add up is dropped, never defaulted.
+    const cleaned = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    const attempts = [cleaned];
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      const brace = cleaned.slice(start, end + 1);
+      attempts.push(brace);
+      attempts.push(brace.replace(/,\s*([}\]])/g, '$1')); // brace slice + trailing-comma repair combined
+    }
+    attempts.push(cleaned.replace(/,\s*([}\]])/g, '$1'));
+    let data = null;
+    for (const candidate of attempts) {
+      try { data = JSON.parse(candidate); break; } catch { /* try next */ }
+    }
+    if (!data || Array.isArray(data) || typeof data !== 'object') {
+      throw new Error('The AI returned an unreadable result. Please retry with a clearer photo or description.');
+    }
+    const hasAnalysis = data.nutritionEstimate || data.foodIdentification || data.ingredients;
+    if (!hasAnalysis && data.notFood !== true) {
       throw new Error('The response did not contain a food analysis. Please try another photo or description.');
+    }
+    if (data.confidence !== undefined && data.confidence !== null) {
+      const c = Number(data.confidence);
+      data.confidence = Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : null;
+    }
+    const mr = data.nutritionEstimate && data.nutritionEstimate.macroRatio;
+    if (mr && typeof mr === 'object') {
+      const sum = ['protein', 'carbs', 'fat'].reduce((a, k) => a + (Number(mr[k]) || 0), 0);
+      if (sum < 90 || sum > 110) data.nutritionEstimate.macroRatio = null;
     }
     return data;
   }

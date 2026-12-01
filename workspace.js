@@ -80,3 +80,20 @@
   });
   sync();
 })();
+
+// Offline indicator: diary works offline, AI does not.
+function syncOfflineBanner() {
+  let b = document.getElementById('offline-banner');
+  if (!navigator.onLine) {
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'offline-banner';
+      b.setAttribute('role', 'status');
+      b.textContent = "You're offline — your diary still works. AI analysis and barcode lookup need a connection.";
+      document.body.prepend(b);
+    }
+  } else if (b) b.remove();
+}
+window.addEventListener('online', syncOfflineBanner);
+window.addEventListener('offline', syncOfflineBanner);
+syncOfflineBanner();

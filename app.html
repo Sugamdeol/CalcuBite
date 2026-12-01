@@ -9,19 +9,22 @@
     <meta property="og:title" content="CalcuBite AI | Food Analysis Assistant">
     <meta property="og:description" content="Analyze what's really in your food with our advanced AI assistant.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://calcubite.ai">
-    <meta property="og:image" content="/logo.png">
+    <meta property="og:url" content="https://calcubite.vercel.app/app.html">
+    <link rel="canonical" href="https://calcubite.vercel.app/app.html">
+    <meta property="og:image" content="https://calcubite.vercel.app/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CalcuBite AI | Food Analysis Assistant">
     <meta name="twitter:description" content="Analyze what's really in your food with our advanced AI assistant.">
-    <meta name="twitter:image" content="/logo.png">
+    <meta name="twitter:image" content="https://calcubite.vercel.app/og-image.jpg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#D7FE3F">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CalcuBite">
-    <link rel="apple-touch-icon" href="/6233209994745069536_120.jpg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
@@ -31,7 +34,7 @@
 <body class="ascent-app">
     <a class="skip-link" href="#workspace">Skip to workspace</a>
     <aside class="workspace-rail" aria-label="Workspace navigation">
-        <a class="rail-brand" href="/" aria-label="CalcuBite home"><span class="brand-mark" aria-hidden="true">◒</span> CalcuBite<span class="brand-ai">AI</span></a>
+        <a class="rail-brand" href="/?landing=1" aria-label="CalcuBite home"><img class="rail-logo" src="/6233209994745069536_120.jpg" alt="" aria-hidden="true"> CalcuBite<span class="brand-ai">AI</span></a>
         <p class="rail-caption">YOUR NUTRITION WORKSPACE</p>
         <nav class="rail-nav" aria-label="Nutrition tools">
             <p class="eyebrow rail-section">EXPLORE</p>
@@ -61,10 +64,10 @@
                 </div>
                 <div class="user-menu">
                     <div class="feature-badge" id="free-badge">
-                        <i class="fas fa-infinity"></i> <span>Unlimited Scans</span>
+                        <i class="fas fa-bolt"></i> <span>Free</span>
                     </div>
                     <div class="user-profile" id="user-profile">
-                        <img src="https://ui-avatars.com/api/?name=User&background=random" alt="User" id="user-avatar">
+                        <span id="user-avatar" aria-hidden="true">G</span>
                         <span id="user-name">User</span>
                         <i class="fas fa-chevron-down"></i>
                         <div class="user-dropdown">
@@ -74,7 +77,8 @@
                     </div>
                 </div>
                 <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
-                    <i class="fas fa-moon"></i>
+                    <!-- Inline SVG (Font Awesome Free 6.4.0, CC BY 4.0): renders even if the icon CDN fails. -->
+                    <svg viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>
                 </button>
             </div>
         </header>
@@ -84,7 +88,6 @@
             <div class="container">
                 
                 
-                <section class="workspace-banner" aria-label="Personalize your workspace"><div><strong>Your food. Your goals. Your pace.</strong><p>Add a health profile to make your daily targets personal.</p></div><button class="primary-button" data-workspace="profile">Set up profile <span aria-hidden="true">↗</span></button></section>
                 <section class="workspace-heading"><div><p class="eyebrow" id="workspace-date">YOUR DAILY WORKSPACE</p><h2>Your daily nutrition</h2><p>Look up a food. Check your portion. Keep track of your day.</p></div><button class="secondary-button" data-workspace="report"><i class="fas fa-chart-line" aria-hidden="true"></i> Weekly report</button></section>
                 <!-- Today strip: daily calories & macros -->
                 <section class="today-strip" id="today-strip" aria-label="Today's nutrition"></section>
@@ -96,10 +99,10 @@
                             <div class="panel-header">
                                 <h2><i class="fas fa-camera"></i> Scan Food</h2>
                                 <div class="analysis-mode-toggle">
-                                    <button id="labelMode" class="mode-button active">
+                                    <button id="labelMode" class="mode-button">
                                         <i class="fas fa-tag"></i> Label Analysis
                                     </button>
-                                    <button id="foodMode" class="mode-button">
+                                    <button id="foodMode" class="mode-button active">
                                         <i class="fas fa-utensils"></i> Food Analysis
                                     </button>
                                     <button id="gymMode" class="mode-button">
@@ -133,16 +136,21 @@
                             
                             <!-- Text / voice food search -->
                             <div class="food-search-bar">
-                                <input type="text" id="foodSearchInput" placeholder='Or type what you ate — e.g. "2 chapatis + dal"' autocomplete="off">
-                                <button id="voiceSearchBtn" class="icon-btn" aria-label="Voice search"><i class="fas fa-microphone"></i></button>
+                                <input type="text" id="foodSearchInput" aria-label="Type what you ate, for example 2 chapatis and dal" placeholder='Or type what you ate — e.g. "2 chapatis + dal"' autocomplete="off">
+                                <button id="voiceSearchBtn" class="icon-btn" aria-label="Voice search"><svg viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M192 0C139 0 96 43 96 96V256c0 53 43 96 96 96s96-43 96-96V96c0-53-43-96-96-96zM64 216c0-13.3-10.7-24-24-24s-24 10.7-24 24v40c0 89.1 66.2 162.7 152 174.4V464H120c-13.3 0-24 10.7-24 24s10.7 24 24 24h72 72c13.3 0 24-10.7 24-24s-10.7-24-24-24H216V430.4c85.8-11.7 152-85.3 152-174.4V216c0-13.3-10.7-24-24-24s-24 10.7-24 24v40c0 70.7-57.3 128-128 128s-128-57.3-128-128V216z"/></svg></button>
                                 <button id="foodSearchBtn" class="primary-button"><i class="fas fa-magnifying-glass"></i> Analyze</button>
                             </div>
                             
+                            <!-- Try a sample: one tap runs a real analysis, no photo needed -->
+                            <style>.sample-chips{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0;font-size:.9rem}.sample-chip{border:2px solid #141414;background:#FFFDF6;border-radius:999px;padding:.35rem .8rem;font:inherit;cursor:pointer;box-shadow:2px 2px 0 0 #141414}.sample-chip:active{transform:translate(1px,1px);box-shadow:1px 1px 0 0 #141414}</style>
+                            <div class="sample-chips" aria-label="Try a sample food">
+                                <span>Try one:</span>
+                                <button type="button" class="sample-chip" data-query="2 chapatis + dal">2 chapatis + dal</button>
+                                <button type="button" class="sample-chip" data-query="masala dosa">Masala dosa</button>
+                                <button type="button" class="sample-chip" data-query="masala chai">Masala chai</button>
+                            </div>
                             <div class="scan-prompt"><div class="scan-frame" aria-hidden="true"><i class="fas fa-utensils"></i><span>+</span></div><p class="eyebrow">01 / SCAN · SNAP · SEARCH</p><h3>What's on your plate?</h3><p>Use your camera, upload a photo, or type your meal above.</p><small>Meal photos give AI estimates. Barcode data comes from Open Food Facts.</small></div>
                             <div class="camera-container">
-                                <div class="flash-option" data-tooltip="Toggle flash">
-                                    <i class="fas fa-bolt"></i>
-                                </div>
                                 <video id="video" autoplay playsinline></video>
                                 <canvas id="canvas"></canvas>
                                 <div id="barcode-hint" class="barcode-hint" style="display:none">
@@ -177,7 +185,7 @@
                         </div>
                     </section>
 
-                    <aside class="results-placeholder" id="results-placeholder"><p class="eyebrow">02 / YOUR FOOD, DECODED</p><h2>More than<br>a calorie count.</h2><p>See the whole picture. Calories, macros, ingredients and useful insights, together.</p><div class="empty-metrics"><div><strong>kcal</strong><span>ENERGY</span></div><div><strong>P / C / F</strong><span>YOUR MACROS</span></div></div><div class="empty-result-note"><span aria-hidden="true">↖</span><p><strong>Your next meal starts here.</strong><br>Analyze a food to see its breakdown.</p></div><span class="estimate-label">AI ESTIMATES · VERIFIED BARCODE DATA</span></aside>
+                    <aside class="results-placeholder" id="results-placeholder"><p class="eyebrow">02 / YOUR FOOD, DECODED</p><h2>More than<br>a calorie count.</h2><p>See the whole picture. Calories, macros, ingredients and useful insights, together.</p><div class="empty-metrics"><div><strong>—</strong><span>ENERGY</span></div><div><strong>—</strong><span>YOUR MACROS</span></div></div><div class="empty-result-note"><span aria-hidden="true">↖</span><p><strong>Your next meal starts here.</strong><br>Analyze a food to see its breakdown.</p></div><span class="estimate-label">AI ESTIMATES · COMMUNITY BARCODE DATA</span></aside>
                     <!-- Results Panel -->
                     <section class="results-panel" id="results">
                         <div class="panel-content">
@@ -189,6 +197,9 @@
                                     </button>
                                     <button id="shareResultBtn" class="secondary-button">
                                         <i class="fas fa-share-nodes"></i> Share
+                                    </button>
+                                    <button id="shareXBtn" class="secondary-button" type="button">
+                                        <i class="fab fa-x-twitter"></i> Post on X
                                     </button>
                                 </div>
                             </div>
@@ -232,14 +243,14 @@
                                 <div class="results-section">
                                     <h3><i class="fas fa-chart-radar"></i> Nutritional Profile</h3>
                                     <div class="chart-container">
-                                        <canvas id="nutritionChart"></canvas>
+                                        <canvas id="nutritionChart" aria-label="Bar chart of nutrients in grams" role="img"></canvas>
                                     </div>
                                 </div>
                                 
                                 <div class="results-section" id="macronutrient-section">
                                     <h3><i class="fas fa-chart-pie"></i> Macronutrient Ratio</h3>
                                     <div class="chart-container">
-                                        <canvas id="macronutrientChart"></canvas>
+                                        <canvas id="macronutrientChart" aria-label="Doughnut chart of calories from protein, carbs, and fat" role="img"></canvas>
                                     </div>
                                 </div>
                             </div>
@@ -286,7 +297,7 @@
                                 <div id="ai-assistant-container" class="ai-assistant">
                                     <div class="assistant-header">
                                         <h3><i class="fas fa-robot"></i> Ask CalcuBite AI</h3>
-                                        <span class="status-badge">Pro Feature</span>
+                                        <span class="status-badge">Free</span>
                                     </div>
                                     
                                     <div id="ai-chat-container" class="chat-messages">
@@ -301,9 +312,9 @@
                                     </div>
                                     
                                     <div class="chat-input-container">
-                                        <input type="text" id="ai-question-input" placeholder="Ask about ingredients, nutrition, or health impacts...">
-                                        <button id="ai-submit-button">
-                                            <i class="fas fa-paper-plane"></i>
+                                        <input type="text" id="ai-question-input" aria-label="Ask about ingredients, nutrition, or health impacts" placeholder="Ask about ingredients, nutrition, or health impacts...">
+                                        <button id="ai-submit-button" aria-label="Send question">
+                                            <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480V396.4c0-4 1.5-7.8 4.2-10.7L331.8 202.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8 17.7 316.6C7.1 311.3 .3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4z"/></svg>
                                         </button>
                                     </div>
                                 </div>
@@ -317,7 +328,7 @@
         <!-- Footer -->
         <footer class="site-footer">
             <div class="container">
-                <p>&copy; 2025 CalcuBite AI. Made with <i class="fas fa-heart"></i> by ByteBuildrz</p>
+                <p>&copy; 2026 CalcuBite AI. Made with <i class="fas fa-heart"></i> by ByteBuildrz</p>
                 <p class="disclaimer">This application uses AI for analysis. Results should be used for informational purposes only.</p>
                 <p>AI estimates require an internet connection. Saved diary entries stay on this device.</p>
             </div>
@@ -440,7 +451,41 @@
     <script src="vendor/zxing.min.js" defer></script>
     <script src="off.js"></script>
     <script src="diary.js"></script>
+    <script src="viral.js"></script>
     <script src="onboarding.js"></script>
     <script src="workspace.js"></script>
+    <script>
+    // Sample chips + ?demo= deep link + X share wiring (launch/p0-fixes).
+    (function () {
+      document.querySelectorAll('.sample-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var input = document.getElementById('foodSearchInput');
+          if (input) input.value = chip.dataset.query;
+          if (typeof handleFoodSearch === 'function') handleFoodSearch(chip.dataset.query);
+        });
+      });
+      var demo = new URLSearchParams(location.search).get('demo');
+      var demoQueries = { dal: '2 chapatis + dal', dosa: 'masala dosa', chai: 'masala chai' };
+      if (demo && demoQueries[demo]) {
+        var run = function () {
+          var input = document.getElementById('foodSearchInput');
+          if (input) input.value = demoQueries[demo];
+          if (typeof handleFoodSearch === 'function') handleFoodSearch(demoQueries[demo]);
+        };
+        if (document.readyState === 'complete') setTimeout(run, 600);
+        else window.addEventListener('load', function () { setTimeout(run, 600); });
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        try { window.cbViral && window.cbViral.readRefParam(); } catch (_) {}
+        var xBtn = document.getElementById('shareXBtn');
+        if (xBtn) xBtn.addEventListener('click', function () {
+          if (!window.cbViral) return;
+          // Desktop: card download happens via Share; copy the caption too.
+          window.cbViral.copyShareText();
+          window.cbViral.shareToX();
+        });
+      });
+    })();
+    </script>
 </body>
 </html>
