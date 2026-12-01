@@ -60,8 +60,8 @@ never invents numbers for missing data — missing values stay missing.
 ## Tech stack
 
 - **Vanilla JavaScript** · HTML · CSS (no framework, no build step)
-- **AI:** Gemini models via Arena through the Vercel serverless function `api/gemini.js`
-  (models tried in order: `gemini-3.8-flash`, `gemini-4-hydrogen`; 42-second overall deadline)
+- **AI:** GPT-6 Luna via Arena through the Vercel serverless function `api/gemini.js`
+  (models tried in order: `gpt-6-luna`, `gemini-3.8-flash`, `gemini-4-hydrogen`; 42-second overall deadline)
 - **Food database:** [Open Food Facts](https://world.openfoodfacts.org)
   (free, no key)
 - **Barcode:** ZXing (`vendor/zxing.min.js`)

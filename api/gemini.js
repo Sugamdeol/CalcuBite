@@ -15,14 +15,15 @@
 // - API key is sent as Authorization: Bearer ARENA_API_KEY, set in the
 //   Vercel project env vars (Production). Never in this repo or the
 //   browser bundle. Without it the endpoint answers 503.
-// - Model chain (Gemini models on Arena, picked 2026-12-01 for cheapest +
-//   best): gemini-3.8-flash first, gemini-4-hydrogen fallback.
-//   Prices are Google list prices: 3.8-flash $0.75 in / $3.75 out per 1M
-//   tokens, cheapest of Arena's five Gemini models and only ~27 Elo behind
-//   the flagship on Arena text (1501 vs 1528); 4-hydrogen is the gen-4
-//   flash tier at ~$3/1M blended. Both verified live 2026-12-01 with a real
-//   samosa photo through Arena: 3.8-flash replied 620 kcal, 4-hydrogen
-//   750-900 kcal for all 6 pieces, both valid JSON in the app's shape.
+// - Model chain (picked 2026-12-01): gpt-6-luna first (Sugam's choice),
+//   gemini-3.8-flash second, gemini-4-hydrogen third. gpt-6-luna is an
+//   OpenAI model on Arena; it rejects the temperature parameter, so the
+//   proxy omits it for that model only (NO_TEMPERATURE_MODELS below) and
+//   still sends it to the Gemini models. All three verified live through
+//   Arena with a real samosa photo: gpt-6-luna replied about 900 kcal,
+//   3.8-flash 620 kcal, 4-hydrogen 750-900 kcal for all 6 pieces, all
+//   valid JSON in the app's shape. gemini-3.8-flash is the cheapest
+//   Gemini on Arena ($0.75 in / $3.75 out per 1M Google list).
 //   The old direct-Gemini chain is gone with the dead key; its last model
 //   gemini-2.5-flash-lite 404s on generateContent and is not used.
 // - Body cap 4,000,000 bytes (under Vercel's ~4.5 MB platform limit).
@@ -36,7 +37,10 @@
 // a public free app. Revisit only if the proxy is abused.
 // Provider credentials stay on the server; ARENA_API_KEY is env-only.
 const ARENA_URL = 'https://api.arena.ai/v1/chat/completions';
-const ARENA_MODELS = ['gemini-3.8-flash', 'gemini-4-hydrogen'];
+const ARENA_MODELS = ['gpt-6-luna', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
+// gpt-6-luna rejects the temperature parameter outright (400), so the
+// proxy leaves it out for that model. The Gemini models accept it.
+const NO_TEMPERATURE_MODELS = new Set(['gpt-6-luna']);
 const DEADLINE_MS = 42000;
 const ATTEMPT_MS = 18000;
 const MAX_BODY_BYTES = 4000000;
@@ -140,10 +144,22 @@ function toOpenAIMessages(clean) {
   return messages;
 }
 
+// Build one Arena chat-completions request body for a model, honouring
+// that model's parameter support (see NO_TEMPERATURE_MODELS).
+function buildArenaRequestBody(model, openaiBody) {
+  const reqBody = {
+    model,
+    messages: openaiBody.messages,
+    max_tokens: openaiBody.max_tokens,
+    response_format: openaiBody.response_format,
+  };
+  if (!NO_TEMPERATURE_MODELS.has(model)) reqBody.temperature = openaiBody.temperature;
+  return reqBody;
+}
+const FINISH_MAP = { stop: 'STOP', length: 'MAX_TOKENS', content_filter: 'SAFETY' };
 // OpenAI chat reply -> Gemini generateContent shape, which is what the
 // frontend parses (candidates[0].content.parts[0].text). finish_reason
 // maps onto the finishReason values the frontend already handles.
-const FINISH_MAP = { stop: 'STOP', length: 'MAX_TOKENS', content_filter: 'SAFETY' };
 function fromOpenAIReply(openai) {
   const choice = openai && Array.isArray(openai.choices) ? openai.choices[0] : null;
   const text = choice && choice.message && typeof choice.message.content === 'string'
@@ -185,7 +201,7 @@ async function handler(req, res) {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.ARENA_API_KEY },
-          body: JSON.stringify({ ...openaiBody, model }),
+          body: JSON.stringify(buildArenaRequestBody(model, openaiBody)),
           signal: controller.signal,
         }
       );
@@ -219,4 +235,5 @@ async function handler(req, res) {
 module.exports = handler;
 module.exports.toOpenAIMessages = toOpenAIMessages;
 module.exports.fromOpenAIReply = fromOpenAIReply;
+module.exports.buildArenaRequestBody = buildArenaRequestBody;
 module.exports.ARENA_MODELS = ARENA_MODELS;

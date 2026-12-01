@@ -41,6 +41,21 @@ test('OpenAI reply becomes Gemini-shaped candidates with mapped finish', () => {
   }).candidates[0].finishReason, 'SAFETY');
 });
 
-test('Arena model chain is cheapest-best Gemini first, verified fallback second', () => {
-  assert.deepEqual(proxy.ARENA_MODELS, ['gemini-3.8-flash', 'gemini-4-hydrogen']);
+test('Arena model chain is GPT-6 Luna first, Gemini fallbacks second', () => {
+  assert.deepEqual(proxy.ARENA_MODELS, ['gpt-6-luna', 'gemini-3.8-flash', 'gemini-4-hydrogen']);
+});
+
+test('GPT-6 Luna requests omit temperature, Gemini requests keep it', () => {
+  const openaiBody = {
+    messages: [{ role: 'user', content: 'hi' }],
+    temperature: 0.3,
+    max_tokens: 4096,
+    response_format: { type: 'json_object' },
+  };
+  const luna = proxy.buildArenaRequestBody('gpt-6-luna', openaiBody);
+  assert.equal(luna.model, 'gpt-6-luna');
+  assert.equal('temperature' in luna, false);
+  assert.equal(luna.max_tokens, 4096);
+  const flash = proxy.buildArenaRequestBody('gemini-3.8-flash', openaiBody);
+  assert.equal(flash.temperature, 0.3);
 });

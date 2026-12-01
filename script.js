@@ -27,11 +27,11 @@ const tabContents = document.querySelectorAll('.tab-content');
 const macroSection = document.getElementById('macronutrient-section');
 
 // ============================================================
-// AI — Gemini models via Arena, through our Vercel serverless proxy
+// AI — GPT-6 Luna via Arena, through our Vercel serverless proxy
 // (api/gemini.js). The API key lives in the ARENA_API_KEY env var on
 // Vercel — never in this repo or the browser bundle.
-// Primary model: gemini-3.8-flash (cheapest best Gemini on Arena,
-// verified live with a real food photo). Fallback: gemini-4-hydrogen.
+// Primary model: gpt-6-luna (Sugam's choice, verified live with a real
+// food photo). Fallbacks: gemini-3.8-flash, gemini-4-hydrogen.
 // The proxy retries and falls through the model chain on 429/503
 // (demand spikes); we also retry once client-side.
 // ============================================================
