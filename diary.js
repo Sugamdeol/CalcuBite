@@ -2,7 +2,7 @@
 // CalcuBite — diary.js
 // Food diary + daily calorie/macro targets + Today strip +
 // dashboard diary section + shareable result card + weekly report.
-// Local-first (localStorage) with MantleDB cloud sync.
+// Local-first (localStorage only at launch — no cloud sync).
 // ============================================================
 
 (function () {
@@ -29,7 +29,7 @@
     const keys = Object.keys(diary.days).sort();
     while (keys.length > 60) { delete diary.days[keys.shift()]; }
     if (!window.cb.storage.set(DIARY_KEY, JSON.stringify(diary))) window.cbToast?.('Device storage is unavailable. Keep this tab open to retain your diary.');
-    // cloud sync (fire-and-forget; auth.js exposes MantleDB via window.store internals)
+    // sync hook is a local-only no-op at launch (auth.js)
     try {
       if (window._mantleSyncDiary) window._mantleSyncDiary(diary);
     } catch (e) { /* non-critical */ }
@@ -100,7 +100,7 @@
       time: new Date().toISOString(),
       meal: MEALS.includes(entry.meal) ? entry.meal : guessMeal(),
       name: entry.name || 'Food item',
-      calories: Math.round(window.cb.number(entry.calories) || 0),
+      calories: entry.calories == null ? null : Math.round(entry.calories),
       protein: Math.round((window.cb.number(entry.protein) || 0) * 10) / 10,
       carbs: Math.round((window.cb.number(entry.carbs) || 0) * 10) / 10,
       fat: Math.round((window.cb.number(entry.fat) || 0) * 10) / 10,
@@ -165,7 +165,7 @@
     return { name, calories, protein, carbs, fat, serving, source: meta.source || 'ai' };
   }
 
-  function parseNum(v) { return window.cb.number(v) || 0; }
+  function parseNum(v) { return window.cb.number(v); } // null when unparseable — never invent 0
 
   // ---------------- "Add to Diary" flow ----------------
   function openMealPicker() {
@@ -226,7 +226,8 @@
     }
     modal._pendingEntry = entry;
     modal.querySelector('#meal-food-name').value = entry.name;
-    modal.querySelector('#meal-calories').value = Math.round(entry.calories || 0);
+    modal.querySelector('#meal-calories').value = entry.calories == null ? '' : Math.round(entry.calories);
+    if (entry.calories == null && window.cbToast) window.cbToast('Calories were not provided for this estimate — please enter them.');
     modal.querySelector('#meal-macro-hint').textContent =
       entry.protein || entry.carbs || entry.fat
         ? ` — P ${Math.round(entry.protein || 0)}g · C ${Math.round(entry.carbs || 0)}g · F ${Math.round(entry.fat || 0)}g (${entry.serving})` : '';
@@ -490,7 +491,7 @@
   }
 
   // ---------------- Share result card ----------------
-  async function shareResultCard() {
+  async function shareResultCardLegacy() {
     const data = window.analysisData || (typeof analysisData !== 'undefined' ? analysisData : null);
     if (!data) { if (window.cbToast) window.cbToast('Analyze a food first'); return; }
     const meta = data.productMeta || {};
@@ -543,17 +544,17 @@
       ctx.textAlign = 'right'; ctx.fillText(String(v), 930, y + 39); ctx.textAlign = 'left';
       y += 74;
     });
-    // footer
+    // footer — the card must carry the link back, or the viral loop ends here
     ctx.fillStyle = '#141414'; ctx.font = '600 30px Inter, Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CalcuBite AI | Estimates, not medical advice', 540, 990);
+    ctx.fillText('Try it free — calcubite.vercel.app', 540, 990);
     ctx.textAlign = 'left';
 
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
     const file = new File([blob], 'calcubite-result.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'CalcuBite analysis', text: `${name} — ${rating}/10 on CalcuBite AI` });
+        await navigator.share({ files: [file], title: 'CalcuBite analysis', text: `${name} — ${rating}/10. I checked it on CalcuBite (free, no signup): https://calcubite.vercel.app` });
         return;
       } catch (e) { if (e.name === 'AbortError') return; }
     }
@@ -563,6 +564,16 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     if (window.cbToast) window.cbToast('Result card downloaded ✓');
+  }
+
+  // Share card v2 (viral.js): 1080x1350, food photo, score, macros,
+  // streak strip, footer link + QR. Falls back to the legacy card below
+  // when viral.js is unavailable or the v2 draw fails.
+  async function shareResultCard() {
+    if (window.cbViral && window.cbViral.shareCardV2) {
+      try { await window.cbViral.shareCardV2(); return; } catch (e) { /* fall through to legacy */ }
+    }
+    return shareResultCardLegacy();
   }
 
   function roundRect(ctx, x, y, w, h, r) {

@@ -187,7 +187,6 @@ a:hover {
   justify-content: center;
   font-size: 1.5rem;
   box-shadow: var(--shadow-md);
-  animation: float 3s infinite ease-in-out;
   overflow: hidden;
 }
 
@@ -196,11 +195,6 @@ a:hover {
   height: 100%;
   object-fit: cover;
   border-radius: 12px;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
 }
 
 .brand {
@@ -245,7 +239,7 @@ a:hover {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   font-size: 1rem;
 }
 
@@ -325,7 +319,7 @@ a:hover {
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -365,7 +359,7 @@ a:hover {
   border-radius: var(--radius-md);
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
   font-size: 0.9375rem;
   border: none;
 }
@@ -421,27 +415,6 @@ a:hover {
 
 #canvas {
   display: none;
-}
-
-.flash-option {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  width: 2.5rem;
-  height: 2.5rem;
-  background-color: rgba(255, 255, 255, 0.8);
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 10;
-  transition: all var(--transition-fast);
-}
-
-.flash-option:hover {
-  background-color: rgba(255, 255, 255, 1);
-  transform: scale(1.1);
 }
 
 .camera-permission {
@@ -525,7 +498,7 @@ a:hover {
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -982,12 +955,11 @@ a:hover {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 #ai-submit-button:hover {
   background-color: var(--primary-dark);
-  transform: scale(1.05);
 }
 
 .chat-loading {
@@ -1610,7 +1582,7 @@ a:hover {
 .form-group input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 2px rgba(203, 183, 255, 0.6);
 }
 
 .password-input {
@@ -4168,7 +4140,7 @@ input:focus, select:focus, textarea:focus {
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
-.diary-del:hover { background: var(--danger); color: #fff; transform: scale(1.05); }
+.diary-del:hover { background: var(--danger); color: #fff; }
 .diary-empty {
   text-align: center;
   padding: 2rem 1rem;

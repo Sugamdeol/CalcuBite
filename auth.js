@@ -1,46 +1,40 @@
 // ============================================================
-// CalcuBite — no-login identity & cloud storage
+// CalcuBite — no-login identity, local-only storage
 // ------------------------------------------------------------
 // • No signup / no login: every visitor gets an anonymous
 //   device identity stored in localStorage.
 // • Profile is local-first (localStorage). Scans are unlimited — no ads.
-// • Scan history, health goals and app stats are synced to
-//   MantleDB (https://mantledb.sh) — free anonymous JSON store.
-// • AI is provided by BazaarLink.ai free tier (https://bazaarlink.ai/free).
+// • LAUNCH MODE: local-only. No cloud sync. Profile, history, goals
+//   and diary live in this browser's localStorage only.
+// • Cloud sync stays DISABLED until an authenticated backend with
+//   per-user access rules exists. Device IDs are not authentication.
+// • The old public cloud write key has been REMOVED from this file;
+//   it must also be revoked at the provider (see APPLIED.md) —
+//   removing it here does not erase it from git history.
+// • Your data stays on this device. AI estimates only, no medical claims.
 // ============================================================
 
-const MANTLE_BASE = 'https://mantledb.sh/v2';
-const MANTLE_NS = 'calcubite';
-// Write key for the claimed "calcubite" namespace. This is a
-// client-side app, so the key is intentionally public; it only
-// allows writing inside this namespace.
-const MANTLE_KEY = '1d9900af5d44ffcdbd2a9cd7c6015428e1af5325ed8dbac23cded566acbb09c2';
+// Cloud sync disabled at launch. When an authenticated backend lands,
+// sync must go through it (server holds credentials, per-user auth),
+// never through a key shipped in client JS.
+const CLOUD_SYNC_ENABLED = false;
+
+// No-op stand-ins so existing call sites keep working locally.
+// They resolve without any network call and without sending health data anywhere.
+const mantleWrite = async () => {};
+const mantleRead = async () => null;
+const mantleIncrement = async () => {};
 
 // DOM references (may be null until DOMContentLoaded)
 let appContainer, userProfileElem, userNameElem, userAvatarElem, userTierElem;
 
 // ------------------------------------------------------------
-// MantleDB helpers
+// Cloud sync — DISABLED at launch (local-only, see header)
 // ------------------------------------------------------------
-async function mantleFetch(path, options = {}) {
-  const res = await window.cb.fetchWithTimeout(`${MANTLE_BASE}/${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Mantle-Key': MANTLE_KEY,
-      ...(options.headers || {})
-    }
-  });
-  if (!res.ok) throw new Error(`MantleDB ${res.status}`);
-  return res.json();
-}
-
-const mantleWrite = (path, data) => mantleFetch(path, { method: 'POST', body: JSON.stringify(data) });
-const mantleRead = (path) => mantleFetch(path, { method: 'GET' });
-const mantleIncrement = (path, key) => mantleFetch(`increment/${path}`, { method: 'POST', body: JSON.stringify({ key }) });
+// (mantleFetch removed with the cloud key above — see CLOUD_SYNC_ENABLED.)
 
 // ------------------------------------------------------------
-// Anonymous device identity (replaces Supabase auth)
+// Anonymous device identity (no login, no account)
 // ------------------------------------------------------------
 function getDeviceId() {
   let id = window.cb.storage.get('cb_device_id');
@@ -78,8 +72,8 @@ function saveProfileLocal() {
 }
 
 function persistProfileCloud() {
-  mantleWrite(`users/${deviceId}/profile`, { ...userProfile, device_id: deviceId })
-    .catch(() => { /* offline is fine — local is source of truth */ });
+  // Local-only at launch: profile stays on this device.
+  return;
 }
 
 // ------------------------------------------------------------
@@ -93,74 +87,29 @@ let scanHistory = loadLocalList('cb_history');
 let healthGoals = loadLocalList('cb_goals');
 
 async function loadUserData() {
-  try {
-    const h = await mantleRead(`users/${deviceId}/history`);
-    if (h && Array.isArray(h.scans)) {
-      const ids = new Set(scanHistory.map(s => s.id));
-      scanHistory = [...scanHistory, ...h.scans.filter(s => !ids.has(s.id))]
-        .sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0,50);
-      window.cb.storage.set('cb_history', JSON.stringify(scanHistory));
-    }
-  } catch (e) { /* no history yet */ }
-  try {
-    const g = await mantleRead(`users/${deviceId}/goals`);
-    if (g && Array.isArray(g.goals) && window.cb.storage.get('cb_goals') === null) {
-      healthGoals = g.goals;
-      window.cb.storage.set('cb_goals', JSON.stringify(healthGoals));
-    }
-  } catch (e) { /* no goals yet */ }
-  // Food diary: merge cloud copy into local (union by entry id)
-  try {
-    const d = await mantleRead(`users/${deviceId}/diary`);
-    if (d && d.days && typeof d.days === 'object') {
-      let local = { days: {} };
-      try { local = JSON.parse(window.cb.storage.get('cb_diary')) || local; } catch (e) { /* reset */ }
-      if (!local.days) local.days = {};
-      local.deleted = [...new Set([...(local.deleted || []), ...(d.deleted || [])])];
-      const deleted = new Set(local.deleted);
-      let changed = false;
-      Object.keys(d.days).forEach(dateKey => {
-        const cloudEntries = ((d.days[dateKey] && d.days[dateKey].entries) || []).filter(e => !deleted.has(e.id));
-        if (!local.days[dateKey]) {
-          if (cloudEntries.length) { local.days[dateKey] = { entries: cloudEntries }; changed = true; }
-          return;
-        }
-        const have = new Set(local.days[dateKey].entries.map(e => e.id));
-        cloudEntries.forEach(e => {
-          if (!have.has(e.id)) { local.days[dateKey].entries.push(e); changed = true; }
-        });
-      });
-      Object.values(local.days).forEach(day => {
-        const before = day.entries.length;
-        day.entries = day.entries.filter(e => !deleted.has(e.id));
-        if (before !== day.entries.length) changed = true;
-      });
-      if (changed) {
-        window.cb.storage.set('cb_diary', JSON.stringify(local));
-        window.dispatchEvent(new CustomEvent('cb-diary-loaded'));
-      }
-    }
-  } catch (e) { /* no diary yet */ }
+  // Local-only at launch: history, goals and diary are already loaded
+  // from localStorage above. No cloud read, no network call.
+  return;
 }
+
+// Erase everything CalcuBite stored on this device, then reload.
+window.cbDeleteAllLocalData = function () {
+  ['cb_device_id', 'cb_profile', 'cb_history', 'cb_goals', 'cb_diary', 'cb_streak_days', 'cb_ref_code', 'cb_referred_by', 'cb_share_count']
+    .forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+  location.reload();
+};
 
 function persistHistory() {
   const slim = scanHistory.slice(0, 50);
   window.cb.storage.set('cb_history', JSON.stringify(slim));
-  mantleWrite(`users/${deviceId}/history`, { scans: slim, updated_at: new Date().toISOString() })
-    .catch((e) => console.warn('History sync failed:', e.message));
 }
 
 function persistGoals() {
   window.cb.storage.set('cb_goals', JSON.stringify(healthGoals));
-  mantleWrite(`users/${deviceId}/goals`, { goals: healthGoals, updated_at: new Date().toISOString() })
-    .catch((e) => console.warn('Goals sync failed:', e.message));
 }
 
-// Food diary cloud sync (called by diary.js)
-window._mantleSyncDiary = function (diaryData) {
-  return mantleWrite(`users/${deviceId}/diary`, { ...diaryData, updated_at: new Date().toISOString() })
-    .catch((e) => console.warn('Diary sync failed:', e.message));
-};
+// Diary sync hook (called by diary.js) — local-only at launch.
+window._mantleSyncDiary = function () { return Promise.resolve(); };
 
 function makeId() {
   return (window.crypto && crypto.randomUUID)
@@ -207,7 +156,7 @@ window.store = {
     persistGoals();
   },
   trackStat(key) {
-    mantleIncrement(`stats/app`, key).catch(() => { /* non-critical */ });
+    // Local-only at launch: no cloud stats.
   }
 };
 
@@ -225,8 +174,14 @@ function bindDomRefs() {
 function updateUIForUser() {
   if (userNameElem) userNameElem.textContent = userProfile.full_name || 'Guest';
   if (userAvatarElem) {
-    userAvatarElem.src = userProfile.avatar_url ||
-      `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile.full_name || 'Guest')}&background=random`;
+    // No login, no photo: show an initial tile, not a generated avatar.
+    const initial = (userProfile.full_name || 'Guest').trim().charAt(0).toUpperCase() || 'G';
+    if (userAvatarElem.tagName === 'IMG') {
+      userAvatarElem.src = userProfile.avatar_url ||
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(userProfile.full_name || 'Guest')}&background=random`;
+    } else {
+      userAvatarElem.textContent = initial;
+    }
   }
   if (userTierElem) userTierElem.textContent = 'Free';
   if (userProfileElem) userProfileElem.style.display = 'flex';
@@ -244,7 +199,7 @@ async function checkAuth() {
   document.body.classList.remove('landing-mode');
 
   updateUIForUser();
-  loadUserData(); // fire-and-forget cloud load
+  loadUserData(); // local-only: loads from localStorage
 }
 
 // Kept for backward compatibility with old call sites.

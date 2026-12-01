@@ -336,7 +336,7 @@ let barcodeActive = false;
 
 async function startBarcodeScan() {
   if (typeof ZXing === 'undefined' || !ZXing.BrowserMultiFormatReader) {
-    alert('Barcode scanner failed to load. Check your connection and refresh.');
+    window.cbToast?.('Barcode scanner failed to load. Check your connection and refresh.');
     return;
   }
   const btn = document.getElementById('barcodeScanBtn');

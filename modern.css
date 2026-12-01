@@ -7,6 +7,12 @@
 }
 .ascent-app.dark-theme { --ui-line:#4D5046; --ui-muted:#303229; --ui-surface:#292A25; }
 .ascent-app .workspace-rail { width:208px; padding:28px 16px; border-right:1px solid #171717; }
+/* Header avatar is an initial tile, not a generated photo: no login, no photo. */
+#user-avatar { display:inline-flex; align-items:center; justify-content:center; background:var(--ascent-lavender); color:#171717; font-weight:900; font-size:15px; }
+/* Inline SVG icons (theme toggle, voice search, chat send) size like the FA icons they replace. */
+.theme-toggle svg,.icon-btn svg,#ai-submit-button svg { width:1em; height:1em; display:block; }
+/* Rail uses the same logo mark as the headers, not a second glyph. */
+.rail-brand .rail-logo { width:28px; height:28px; border:2px solid #171717; flex:none; }
 .ascent-app .page-wrapper { margin-left:208px; }
 .ascent-app .rail-brand { font-size:23px; }
 .ascent-app .rail-caption { border-color:#171717; opacity:.8; font-size:9px; }
@@ -169,7 +175,9 @@
   .ascent-app .page-wrapper { margin-left:0; padding-bottom:90px; }
   .ascent-app .container { padding-inline:16px; }
   .ascent-app .main-content { padding-top:22px; }
-  .ascent-app .rail-item { border-radius:4px; padding:7px 2px; font-size:10px; margin:0; }
+  .ascent-app .rail-item { border-radius:4px; padding:7px 2px; font-size:10px; margin:0; white-space:nowrap; }
+  /* 16px text fields on phones: stops iOS zooming in on focus. */
+  .ascent-app input,.ascent-app select,.ascent-app textarea { font-size:16px; }
   .ascent-app .rail-nav { padding:7px 8px calc(7px + env(safe-area-inset-bottom)); }
   .ascent-app .workspace-heading h2 { font-size:30px; }
   .ascent-app .workspace-heading p:last-child { font-size:13px; }
