@@ -27,12 +27,13 @@ const tabContents = document.querySelectorAll('.tab-content');
 const macroSection = document.getElementById('macronutrient-section');
 
 // ============================================================
-// Google Gemini API — free tier, via our Vercel serverless proxy
-// (api/gemini.js). The API key lives in the GEMINI_KEY env var on
+// AI — Gemini models via Arena, through our Vercel serverless proxy
+// (api/gemini.js). The API key lives in the ARENA_API_KEY env var on
 // Vercel — never in this repo or the browser bundle.
-// Primary model: gemini-3.5-flash-lite (vision-capable, $0).
+// Primary model: gemini-3.8-flash (cheapest best Gemini on Arena,
+// verified live with a real food photo). Fallback: gemini-4-hydrogen.
 // The proxy retries and falls through the model chain on 429/503
-// (free-tier demand spikes); we also retry once client-side.
+// (demand spikes); we also retry once client-side.
 // ============================================================
 const AI_PROXY_URL = '/api/gemini';
 

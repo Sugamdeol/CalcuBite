@@ -1,28 +1,42 @@
-// CalcuBite Gemini proxy — launch-hardened (launch/p0-fixes).
-// Reconciled from Agent 03 (api-gemini.js) + Agent 04 patch 02.
-// - Client sends JSON.stringify({ body }) with inline_data parts (see
-//   script.js toGeminiRequest); unwrap req.body.body first, accept a
-//   bare body too. Agent 03's patch read req.body directly and would
-//   have broken every live call — do not regress this.
-// - generationConfig is rebuilt server-side: responseMimeType
-//   'application/json' forced, maxOutputTokens clamped 1024..8192,
-//   temperature clamped 0..1 (default 0.3). Unknown keys stripped.
-// - API key is sent in the x-goog-api-key header, never in ?key=
-//   (query strings land in logs).
-// - Model chain: 3.5-flash-lite -> 3.8-flash -> 2.5-flash-lite.
-//   gemini-3.5-flash was dropped from the free tier 2026-10-28.
+// CalcuBite AI proxy — Arena edition (launch/arena-ai).
+// The app still calls this endpoint as before and still gets a Gemini
+// generateContent-shaped reply back, so the frontend needs no changes.
+// What changed is the upstream: Arena (api.arena.ai, OpenAI-compatible),
+// because the Gemini key on Vercel started returning 403 on 2026-12-01
+// and photo analysis was dead in production (503 on every snap).
+//
+// - Client sends JSON.stringify({ body }) with Gemini-format contents
+//   (see script.js toGeminiRequest); unwrap req.body.body first, accept a
+//   bare body too. The proxy translates that request into OpenAI chat
+//   format, calls Arena, and translates the reply back into Gemini shape.
+// - generationConfig is rebuilt server-side: response_format json_object
+//   forced, max_tokens clamped 1024..8192, temperature clamped 0..1
+//   (default 0.3). Unknown keys stripped.
+// - API key is sent as Authorization: Bearer ARENA_API_KEY, set in the
+//   Vercel project env vars (Production). Never in this repo or the
+//   browser bundle. Without it the endpoint answers 503.
+// - Model chain (Gemini models on Arena, picked 2026-12-01 for cheapest +
+//   best): gemini-3.8-flash first, gemini-4-hydrogen fallback.
+//   Prices are Google list prices: 3.8-flash $0.75 in / $3.75 out per 1M
+//   tokens, cheapest of Arena's five Gemini models and only ~27 Elo behind
+//   the flagship on Arena text (1501 vs 1528); 4-hydrogen is the gen-4
+//   flash tier at ~$3/1M blended. Both verified live 2026-12-01 with a real
+//   samosa photo through Arena: 3.8-flash replied 620 kcal, 4-hydrogen
+//   750-900 kcal for all 6 pieces, both valid JSON in the app's shape.
+//   The old direct-Gemini chain is gone with the dead key; its last model
+//   gemini-2.5-flash-lite 404s on generateContent and is not used.
 // - Body cap 4,000,000 bytes (under Vercel's ~4.5 MB platform limit).
 // - Best-effort per-IP bucket (30 req / 10 min). Serverless instances
 //   are ephemeral: this is a backstop, not durable abuse protection.
 //   Durable limiting needs Vercel KV / Upstash — not faked here.
 // - finishReason MAX_TOKENS / SAFETY and empty replies return 502
 //   instead of passing an unparseable reply to the client.
-// NOT applied from Agent 04 patch 02: the Origin / CALCUBITE_PROXY_SECRET
-// gate — it would reject no-Origin callers and adds a second secret to
-// manage, with no proven benefit for a public free app. Revisit only
-// if the proxy is abused.
-// Provider credentials stay on the server; GEMINI_KEY is env-only.
-const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash-lite'];
+// NOT applied: any Origin / proxy-secret gate — it would reject no-Origin
+// callers and adds a second secret to manage, with no proven benefit for
+// a public free app. Revisit only if the proxy is abused.
+// Provider credentials stay on the server; ARENA_API_KEY is env-only.
+const ARENA_URL = 'https://api.arena.ai/v1/chat/completions';
+const ARENA_MODELS = ['gemini-3.8-flash', 'gemini-4-hydrogen'];
 const DEADLINE_MS = 42000;
 const ATTEMPT_MS = 18000;
 const MAX_BODY_BYTES = 4000000;
@@ -91,41 +105,99 @@ function sanitizeBody(raw) {
     : 0.3;
   const clean = {
     contents,
-    generationConfig: { responseMimeType: 'application/json', maxOutputTokens: maxTokens, temperature },
+    generationConfig: { maxOutputTokens: maxTokens, temperature },
   };
   if (systemText) clean.systemInstruction = { parts: [{ text: systemText }] };
   return { body: clean };
 }
-module.exports = async function handler(req, res) {
+
+// Gemini-format request -> OpenAI chat messages. Text parts stay text;
+// inline_data image parts become image_url data URLs, which the Gemini
+// models on Arena accept (verified live with a real photo).
+function toOpenAIMessages(clean) {
+  const messages = [];
+  if (clean.systemInstruction && Array.isArray(clean.systemInstruction.parts)) {
+    const text = clean.systemInstruction.parts
+      .filter((p) => p && typeof p.text === 'string')
+      .map((p) => p.text).join('');
+    if (text) messages.push({ role: 'system', content: text });
+  }
+  for (const content of clean.contents) {
+    const role = content.role === 'model' ? 'assistant' : 'user';
+    const parts = [];
+    for (const part of content.parts) {
+      if (typeof part.text === 'string') {
+        parts.push({ type: 'text', text: part.text });
+      } else if (part.inline_data) {
+        parts.push({
+          type: 'image_url',
+          image_url: { url: 'data:' + part.inline_data.mime_type + ';base64,' + part.inline_data.data },
+        });
+      }
+    }
+    if (parts.length) messages.push({ role, content: parts });
+  }
+  return messages;
+}
+
+// OpenAI chat reply -> Gemini generateContent shape, which is what the
+// frontend parses (candidates[0].content.parts[0].text). finish_reason
+// maps onto the finishReason values the frontend already handles.
+const FINISH_MAP = { stop: 'STOP', length: 'MAX_TOKENS', content_filter: 'SAFETY' };
+function fromOpenAIReply(openai) {
+  const choice = openai && Array.isArray(openai.choices) ? openai.choices[0] : null;
+  const text = choice && choice.message && typeof choice.message.content === 'string'
+    ? choice.message.content : '';
+  return {
+    candidates: [{
+      content: { parts: [{ text }], role: 'model' },
+      finishReason: FINISH_MAP[choice && choice.finish_reason] || 'STOP',
+    }],
+  };
+}
+
+async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Method not allowed' }); }
-  if (!process.env.GEMINI_KEY) return res.status(503).json({ error: 'AI is unavailable. Please try food database search instead.' });
+  if (!process.env.ARENA_API_KEY) return res.status(503).json({ error: 'AI is unavailable. Please try food database search instead.' });
   if (rateLimited(clientIp(req))) {
     return res.status(429).json({ error: 'Too many requests from this device. Please wait a few minutes and retry.' });
   }
   const checked = sanitizeBody(req.body);
   if (checked.error) return res.status(400).json({ error: checked.error });
   const body = checked.body;
+  const openaiBody = {
+    messages: toOpenAIMessages(body),
+    temperature: body.generationConfig.temperature,
+    max_tokens: body.generationConfig.maxOutputTokens,
+    response_format: { type: 'json_object' },
+  };
   const deadline = Date.now() + DEADLINE_MS;
   let busy = false;
-  for (const model of MODELS) {
+  for (const model of ARENA_MODELS) {
     const remaining = deadline - Date.now();
     if (remaining < 1000) break;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), Math.min(ATTEMPT_MS, remaining));
     try {
       const upstream = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
-        { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_KEY }, body: JSON.stringify(body), signal: controller.signal }
+        ARENA_URL,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.ARENA_API_KEY },
+          body: JSON.stringify({ ...openaiBody, model }),
+          signal: controller.signal,
+        }
       );
       if (upstream.status === 400) continue;
-      if (upstream.status === 403) return res.status(503).json({ error: 'AI is temporarily unavailable. Please try database search.' });
+      if (upstream.status === 401 || upstream.status === 403) return res.status(503).json({ error: 'AI is temporarily unavailable. Please try database search.' });
       if (upstream.status === 404) continue;
       if (!upstream.ok) { busy = busy || upstream.status === 429 || upstream.status === 503; continue; }
       const text = await upstream.text();
       let parsed;
       try { parsed = JSON.parse(text); } catch { return res.status(502).json({ error: 'AI could not finish this request. Please retry or use food database search.' }); }
-      const cand = parsed && Array.isArray(parsed.candidates) ? parsed.candidates[0] : null;
+      const geminiShaped = fromOpenAIReply(parsed);
+      const cand = geminiShaped.candidates[0];
       const finish = cand && cand.finishReason;
       if (finish === 'MAX_TOKENS') {
         return res.status(502).json({ error: 'The AI answer was cut off. Please retry with a clearer photo or shorter description.' });
@@ -137,9 +209,14 @@ module.exports = async function handler(req, res) {
       const hasText = Array.isArray(parts) && parts.some((p) => typeof p.text === 'string' && p.text.trim());
       if (!hasText) return res.status(502).json({ error: 'AI could not finish this request. Please retry or use food database search.' });
       res.setHeader('Content-Type', 'application/json');
-      return res.status(200).send(text);
+      return res.status(200).send(JSON.stringify(geminiShaped));
     } catch (_) { /* bounded fallback: network error or per-attempt timeout -> next model */ }
     finally { clearTimeout(timer); }
   }
   return res.status(busy ? 429 : 502).json({ error: busy ? 'The AI service is busy. Please retry in a minute.' : 'AI could not finish this request. Please retry or use food database search.' });
-};
+}
+
+module.exports = handler;
+module.exports.toOpenAIMessages = toOpenAIMessages;
+module.exports.fromOpenAIReply = fromOpenAIReply;
+module.exports.ARENA_MODELS = ARENA_MODELS;
