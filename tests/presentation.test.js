@@ -8,8 +8,8 @@ test('macro energy comes from supplied grams, never default ratios',()=>{
 });
 test('analysis basis distinguishes database, per100g and serving estimates',()=>{
   assert.equal(presentation.analysisBasis({productMeta:{source:'off'}}),'Database values per 100 g');
-  assert.equal(presentation.analysisBasis({nutritionEstimate:{calories:'389 kcal per 100g dry'}}),'AI estimate per 100 g');
-  assert.equal(presentation.analysisBasis({nutritionEstimate:{calories:'450 kcal per serving'}}),'AI estimate per serving');
+  assert.equal(presentation.analysisBasis({nutritionEstimate:{calories:'389 kcal per 100g dry'}}),'Estimate per 100 g');
+  assert.equal(presentation.analysisBasis({nutritionEstimate:{calories:'450 kcal per serving'}}),'Estimate per serving');
 });
 test('weekly averages exclude unlogged days',()=>{
   const days=[{key:'2026-10-01',totals:{count:1,calories:300,protein:20}},{key:'2026-10-02',totals:{count:0,calories:0,protein:0}}];

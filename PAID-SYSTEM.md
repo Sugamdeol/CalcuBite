@@ -1,0 +1,60 @@
+# CalcuBite device passes
+
+One device pass costs Rs 49 once. The server reads pricing and the allowance from `api/_lib/config.js`. Keep the mirror in `paid.js` and the static page descriptions in sync. The client cannot set an order amount.
+
+## Launch
+
+1. In the Supabase SQL editor run [supabase/calcubite.sql](supabase/calcubite.sql) once in the target project. It creates three tables, RLS with no browser policies, a unique pending order per device and service-role-only functions for reservation, scan counting and payment settlement. Then run [supabase/scan-security.sql](supabase/scan-security.sql) once before deploying. Existing paid installations run only the second script.
+2. Set Vercel server environment variables and redeploy. Use separate credentials and databases for testing and production. Never expose the service role, gateway keys, session secret or password in static files.
+   - Set `SUPABASE_URL` to the project origin and `SUPABASE_SERVICE_ROLE_KEY` to its server key.
+   - Generate a persistent random `PASS_SECRET` of at least 32 bytes and an independent strong `ADMIN_PASSWORD`.
+   - Keep `ARENA_API_KEY` for analysis.
+   - Set `ZAPUPI_KEY` and enable QR responses in the merchant dashboard if available.
+   - Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and a distinct `RAZORPAY_WEBHOOK_SECRET`.
+3. Register the payment callbacks below. Use the same webhook secret for Razorpay's payment_link.paid event. The ZapUPI callback is a hint. Only a matching order-status response can settle it.
+   - Razorpay — https://calcubite.vercel.app/api/pay/webhook?gateway=razorpay
+   - ZapUPI — https://calcubite.vercel.app/api/pay/webhook?gateway=zapupi
+4. Before accepting payments, test both merchant configurations, QR availability, raw signature verification, browser redirects and duplicate delivery on Vercel. Callbacks target the production domain. Change that origin for isolated staging tests.
+
+## Request path
+
+- `auth.js` keeps the anonymous device ID in localStorage. `script.js` adds X-Device-Id and X-Pass-Token without changing the Gemini body. Each accepted analysis request counts before upstream execution, including chat, weekly reports and requests that later fail. Barcode and Open Food Facts lookups bypass the proxy.
+- A signed HttpOnly cookie and the database enforce 1 free scan. A pass is a signed device ID and pass ID with no expiry. The database checks the current active ID on every paid request. A 402 opens checkout. After payment the waiting tab retries its request. A full page redirect unlocks access but loses the previous in-memory photo.
+- POST /api/pay/create reserves one order for eight minutes. Each gateway gets at most one stored checkout on that order. ZapUPI uses a screenshot QR when supplied or a validated hosted link. Razorpay uses INR paise. A missing gateway returns 503 with setupPending.
+- GET /api/pay/status?order_id=... checks the gateway and repairs missed callbacks. Both paths validate order identity and payment amount. ZapUPI may add up to 99 paise. Settlement locks the order and records the pass ID once. Revenue sums confirmed gross payments in paise. Refunds and duplicate real-world charges require manual reconciliation.
+- Razorpay can require a [15-minute minimum](https://razorpay.com/docs/api/payments/payment-links). Its link uses 16 minutes. After eight minutes the UI hides checkout and the server requests cancellation on the next expired status or replacement check. Without a check the provider link may outlive the sheet. A late verified payment still grants access. Switching methods can leave two provider links, so pay only once.
+
+## Operations
+
+Open `/bosshere` directly. The static shell contains no records. The API requires a four-hour signed HttpOnly session. Sign out after use. Grant using the device ID shown in checkout. The next checkout recovers the pass through the device header. Revoke rotates the pass ID and disables it. Old paid callbacks cannot reactivate it. A remaining introductory scan still applies. The dashboard counts accepted requests, including paid requests.
+
+Treat the device ID as private. Anyone with a copy can restore that device's pass. Clearing browser storage loses access. A new ID, cleared cookies and a different IP can evade the introductory limit. No hardware identity or account recovery is provided. Apply edge rate limits to login, checkout and analysis. In-process limits are per instance. The dashboard reads all rows and is intended for small volumes.
+
+Run `node --test tests/*.test.js` with Node 22+ and use `vercel dev` for local routing. With both Supabase settings absent, local development uses non-durable process memory. Separate function processes may disagree. Missing local PASS_SECRET generates an ephemeral key. Deployed functions fail closed on missing storage or signing configuration. Use a development Supabase project and persistent secret for cross-process tests. Provider references are documented by [ZapUPI](https://zapupi.com/docs) and [Razorpay](https://razorpay.com/docs/api/payments/payment-links/create-standard/).
+
+## Providers and cost
+
+Set keys only in server environments. Missing providers are skipped. With the SQL migration and existing signing and storage settings, Arena alone still works.
+
+1. Google `gemini-3.1-flash-lite` uses generateContent with `x-goog-api-key`. Set `GEMINI_API_KEY_1` through `GEMINI_API_KEY_5` or just `GEMINI_API_KEY`. Numbered keys take priority. Each warm instance rotates keys and skips a rejected or quota-limited key for five minutes.
+2. Pollinations `openai/gpt-6-luna` uses `POLLINATIONS_API_KEY` as a bearer token.
+3. Arena uses `ARENA_API_KEY`. Its order is `gpt-6-luna`, `gemini-3.8-flash`, `gemini-4-hydrogen`. One attempt per service per scan, each capped at 20 seconds. After Arena fails, that instance advances to the next Arena model for the next fallback. Success resets the order. No automatic browser retries beyond submitting after checkout.
+
+An exact image cache hit costs Rs 0 in model calls. Budget roughly Rs 0 per Gemini free-tier scan while eligible and within quota. Pollinations consumes pollen at the model's current rate. Arena is the last paid fallback. For paid usage, multiply measured image and prompt tokens and output tokens by the account rates and sum across billed attempts. No fixed rupee price is assumed. Database and hosting costs are separate.
+
+Camera and upload photos become JPEG at up to 768 px and quality 0.72. Barcode lookup stays local plus Open Food Facts. The server checks the 1,500,000-byte request limit, one JPEG/PNG/WebP and matching file signature. Signatures do not guarantee decodability. Only the server's food prompt and image reach the model, with 300 output tokens and temperature 0.1 (Arena Luna omits temperature). Items contain names, total grams and confidence. The table supplies approximate nutrition. Unmatched items use 180 kcal per 100 g and carry `estimated:true`. No health score, ingredients or label details are invented.
+
+The separate `/api/nutrition` route shares the same gate and billing limits for typed food, profile advice, diary reviews and meal explanations. The server selects fixed prompts. Follow-up questions select a topic locally. These tools can transmit relevant user data and do not use the image cache.
+
+## Scan controls
+
+- POST `/api/session` with `{deviceId}` for a ten-minute HMAC token bound to the device and IP. Send `X-Session-Token`, `X-Device-Id` and any `X-Pass-Token`. Keep `PASS_SECRET` stable. Rotating it invalidates signatures and changes the hashes. Production assumes direct [Vercel IP headers](https://vercel.com/docs/headers/request-headers). Check forwarding before adding another proxy.
+- Session, scan, nutrition and checkout creation check supplied Origin and Referer against HTTPS calcubite.vercel.app and nutriscanai.vercel.app, plus local loopback in development. Missing headers are accepted. These browser checks are a speed bump. Scripts can forge headers and obtain sessions. The gate combines session binding, pass validation or atomic free eligibility, and durable limits.
+- Each IP gets 30 session issuances and 60 scan attempts per hour. Paid devices get 20 scans per hour and 100 per day. Windows start with first use. One free claim per device and per IP means shared networks can encounter checkout early. Claims count before provider calls, including failed analyses and cache hits. Historical IPs cannot be backfilled.
+- For free scans set both `TURNSTILE_SITE_KEY` (public widget) and `TURNSTILE_SECRET_KEY` ([server validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)). Without the secret the challenge is disabled. Configure both production domains in Turnstile.
+- The /bosshere pause button persists in calcubite_settings. `SCAN_KILL_SWITCH=1` overrides it. Both return 503 for analysis while leaving payments and admin available. The dashboard shows the latest 100 abuse events with keyed hashes. The existing orders and passes still need device IDs.
+- calcubite_scans keeps totals. calcubite_scan_events stores provider, cache hit and hashed device per result. calcubite_scan_cache stores SHA-256 of decoded bytes, provider and result only. Entries expire logically after 30 days. Schedule cleanup of expired cache and counter rows using their millisecond expires fields and set retention for event logs. Keep free IP claims. No image bytes or credentials belong in logs. Apply edge throttling to protect storage from request floods.
+
+## Verification
+
+41 tests passed locally with `node --test --test-isolation=none tests/*.test.js`. The original paid concurrency test now uses signed sessions, distinct photo fixtures and a structured provider reply. Coverage includes 401 session rejection, 403 origin and challenge checks, 413 size, 400 image rejection, 429 hourly and daily limits, 402 network reuse, 503 pause, key cooldown, provider order, cache expiry and zero provider calls on hits. Four 60 g samosas yield 605 kcal. Both SQL scripts also ran in disposable PostgreSQL with service-role claims and counter checks. Provider calls and Turnstile were mocked. Verify credentials and the widget on deployment.

@@ -13,7 +13,7 @@
       body: `
         <p>Look up a food label, estimate a meal, and keep a diary you can review.</p>
         <ul class="onb-list">
-          <li><i class="fas fa-camera"></i> <strong>Snap a label or a meal</strong> — AI reads it in seconds</li>
+          <li><i class="fas fa-camera"></i> <strong>Snap a label or a meal</strong> — get a nutrition estimate</li>
           <li><i class="fas fa-barcode"></i> <strong>Scan barcodes</strong> — community nutrition data from Open Food Facts</li>
           <li><i class="fas fa-keyboard"></i> <strong>Type or speak</strong> — "2 chapatis + dal" works too</li>
           <li><i class="fas fa-book-open"></i> <strong>Track your day</strong> — calories &amp; macros against your personal target</li>
@@ -59,7 +59,7 @@
       title: 'You\'re all set!',
       body: `
         <ul class="onb-list">
-          <li><i class="fas fa-bolt"></i> <strong>Free</strong> — no account needed</li>
+          <li><i class="fas fa-bolt"></i> <strong>1 free scan</strong> — no account needed</li>
           <li><i class="fas fa-mobile-screen"></i> <strong>Installable</strong> — add to your home screen for the full app feel</li>
           <li><i class="fas fa-wifi"></i> <strong>Works offline</strong> — the app itself loads without internet</li>
         </ul>

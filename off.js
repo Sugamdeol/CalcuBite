@@ -1,11 +1,11 @@
 // ============================================================
 // CalcuBite — off.js
 // Barcode scanning (ZXing) + Open Food Facts product database
-// + text/voice food search. All free & keyless.
+// + text/voice food search. Keyless lookups.
 // ============================================================
 
 // ------------------------------------------------------------
-// Open Food Facts API (free, no key, 3M+ products)
+// Open Food Facts API (no key, 3M+ products)
 // ------------------------------------------------------------
 const OFF_BASE = 'https://world.openfoodfacts.org';
 const OFF_FIELDS = 'product_name,generic_name,brands,quantity,serving_size,' +
@@ -137,7 +137,7 @@ function offProductToAnalysis(product, barcode) {
       name: `Sugar (${fmtQty(sugar)} / 100g)`,
       risk: sugar > 22.5 ? 'high' : 'medium',
       impact: 'High sugar intake causes rapid blood-glucose spikes and contributes to weight gain.',
-      whyAvoid: 'WHO recommends keeping free sugars under ~25 g per day total.',
+      whyAvoid: 'Compare the sugar content with the serving size on the label.',
       scientificEvidence: 'WHO guideline on sugars intake (2015); links to obesity and type 2 diabetes.'
     });
   }
@@ -303,7 +303,7 @@ function renderProductBanner(meta) {
     <div class="product-banner-info">
       <div class="product-banner-name">${meta.name}${meta.brand ? ` <span class="product-banner-brand">· ${meta.brand}</span>` : ''}</div>
       <div class="product-banner-badges">
-        <span class="badge badge-verified">${meta.source === 'off' ? 'Open Food Facts · community data · per 100 g' : 'AI estimate · check the portion and label'}</span>
+        <span class="badge badge-verified">${meta.source === 'off' ? 'Open Food Facts · community data · per 100 g' : 'Estimate · check the portion and label'}</span>
         ${meta.nutriscore ? `<span class="badge badge-nutri ${nsClass}">Nutri-Score ${meta.nutriscore}</span>` : ''}
         ${meta.nova ? `<span class="badge badge-nova">NOVA ${meta.nova}</span>` : ''}
         ${meta.barcode ? `<span class="badge badge-barcode"><i class="fas fa-barcode"></i> ${meta.barcode}</span>` : ''}
@@ -449,8 +449,8 @@ async function handleFoodSearch(query) {
     return;
   }
 
-  // No database match → AI estimate from the description
-  loadingDiv.querySelector('p').textContent = 'No database match — asking AI to estimate...';
+  // No database match → Estimate from the description
+  loadingDiv.querySelector('p').textContent = 'No database match — estimating nutrition...';
   try {
     const analysis = await aiTextAnalysis(query, task.controller.signal);
     loadingDiv.style.display = 'none';
@@ -480,7 +480,7 @@ function showProductPicker(candidates, query) {
         </div>
         <div class="modal-body">
           <p class="picker-sub">Found these in the Open Food Facts database. Don't see yours?
-            <button id="picker-ai-fallback" class="link-button">Analyze "${''}" with AI instead</button>
+            <button id="picker-ai-fallback" class="link-button">Analyze "${''}" as a description</button>
           </p>
           <div id="picker-list" class="picker-list"></div>
         </div>
@@ -490,13 +490,13 @@ function showProductPicker(candidates, query) {
     window.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
   }
   const fallbackBtn = modal.querySelector('#picker-ai-fallback');
-  fallbackBtn.textContent = `Analyze "${query}" with AI instead`;
+  fallbackBtn.textContent = `Analyze "${query}" as a description`;
   fallbackBtn.onclick = async () => {
     const task = window.cb.beginTask('Estimating nutrition…');
     if (!task) return;
     modal.style.display = 'none';
     loadingDiv.style.display = 'block';
-    loadingDiv.querySelector('p').textContent = 'Asking AI to estimate nutrition...';
+    loadingDiv.querySelector('p').textContent = 'Estimating nutrition...';
     try {
       const analysis = await aiTextAnalysis(query, task.controller.signal);
       loadingDiv.style.display = 'none';
@@ -505,7 +505,7 @@ function showProductPicker(candidates, query) {
       if (e.name === 'AbortError') return;
       loadingDiv.style.display = 'none';
       errorDiv.style.display = 'block';
-      errorDiv.textContent = e.message || 'AI analysis failed.';
+      errorDiv.textContent = e.message || 'Analysis failed.';
     } finally { window.cb.finishTask(task); }
   };
 
@@ -550,45 +550,11 @@ function showProductPicker(candidates, query) {
 
 // AI nutrition estimate from a text description (no image)
 async function aiTextAnalysis(query, signal) {
-  const healthProfile = window.auth.getHealth ? window.auth.getHealth() : {};
-  const healthFacts = buildHealthSummary(healthProfile);
-  const goalContext = healthFacts.length
-    ? 'The user has this health profile — tailor advice to them:\n' + healthFacts.join('\n') + '\n\n' : '';
-
-  const prompt = `You are a nutrition expert. ${goalContext}Estimate the nutrition for this food/meal description: "${query}".
-Assume typical serving sizes unless specified. Respond ONLY with valid JSON in exactly this structure:
-{
-  "rating": number (1-10),
-  "ratingExplanation": string,
-  "foodIdentification": {
-    "mainItems": [string], "ingredients": [string],
-    "estimatedCuisine": string, "mealType": string
-  },
-  "ingredients": {
-    "concerning": [{"name": string, "risk": "high"|"medium"|"low", "impact": string, "whyAvoid": string, "scientificEvidence": string}],
-    "beneficial": [{"name": string, "benefits": string, "nutrientsProvided": [string]}]
-  },
-  "insights": [{"category": string, "details": string, "recommendation": string, "evidence": string}],
-  "healthImplications": {"shortTerm": [string], "longTerm": [string]},
-  "alternatives": [{"name": string, "benefits": string, "preparation": string}],
-  "nutritionEstimate": {
-    "calories": string (e.g. "450 kcal per serving"),
-    "protein": string, "carbs": string, "fat": string, "fiber": string,
-    "vitamins": [string], "minerals": [string],
-    "macroRatio": {"protein": number, "carbs": number, "fat": number}
-  },
-  "dietaryConsiderations": [string],
-  "preparationTips": [string]
-}`;
-  const raw = await aiChat([
-    { role: 'system', content: 'You are a precise nutrition analyst. Always respond with valid JSON only — no markdown, no code fences.' },
-    { role: 'user', content: prompt }
-  ], { temperature: 0.3, signal });
-
+  const raw=await nutritionTask('food',query,signal);
   const cleaned = raw.replace(/```json|```/g, '').trim();
   let parsed;
   try { parsed = window.cb.parseAnalysis(cleaned); }
-  catch (e) { throw new Error('The AI returned an unreadable answer. Please try again.'); }
+  catch (e) { throw new Error('The service returned an unreadable answer. Please try again.'); }
   parsed.productMeta = {
     source: 'ai-text',
     name: query,

@@ -1,0 +1,37 @@
+begin;
+create table calcubite_scan_cache(hash text primary key,result jsonb,provider text,expires bigint);
+create table calcubite_settings(name text primary key,enabled boolean);
+create table calcubite_abuse(id bigint generated always as identity primary key,type text,device_hash text,ip_hash text,created_at timestamptz default now());
+create table calcubite_limits(bucket text primary key,hits int,expires bigint);
+create table calcubite_free_ips(ip_hash text primary key);
+create table calcubite_scan_events(id bigint generated always as identity primary key,device_hash text,provider text,cache_hit boolean,created_at timestamptz default now());
+do $$
+declare t text;
+begin
+ foreach t in array array['scan_cache','settings','abuse','limits','free_ips','scan_events'] loop
+   execute format('alter table calcubite_%I enable row level security',t);
+   execute format('revoke all on calcubite_%I from public,anon,authenticated',t);
+   execute format('grant all on calcubite_%I to service_role',t);
+ end loop;
+end $$;
+create function cb_limit(b text,ms bigint,cap integer) returns boolean language plpgsql as $$
+declare ts bigint := floor(extract(epoch from now())*1000);
+begin
+ insert into calcubite_limits as l values(b,1,ts+ms)
+ on conflict(bucket) do update set hits=case when l.expires<=ts then 1 else l.hits+1 end,
+ expires=case when l.expires<=ts then ts+ms else l.expires end
+ where l.expires<=ts or l.hits<cap;
+ return found;
+end $$;
+create function cb_claim(d text,p uuid,h text) returns boolean language plpgsql as $$
+begin
+ if p is not null then return cb_scan(d,p,0); end if;
+ insert into calcubite_free_ips values(h) on conflict do nothing;
+ if not found then return false; end if;
+ if cb_scan(d,null,1) then return true; end if;
+ delete from calcubite_free_ips where ip_hash=h;
+ return false;
+end $$;
+revoke execute on function cb_limit(text,bigint,integer),cb_claim(text,uuid,text) from public,anon,authenticated;
+grant execute on function cb_limit(text,bigint,integer),cb_claim(text,uuid,text) to service_role;
+commit;

@@ -89,7 +89,7 @@ function syncOfflineBanner() {
       b = document.createElement('div');
       b.id = 'offline-banner';
       b.setAttribute('role', 'status');
-      b.textContent = "You're offline — your diary still works. AI analysis and barcode lookup need a connection.";
+      b.textContent = "You're offline — your diary still works. Analysis and barcode lookup need a connection.";
       document.body.prepend(b);
     }
   } else if (b) b.remove();

@@ -3,7 +3,7 @@
 // ------------------------------------------------------------
 // • No signup / no login: every visitor gets an anonymous
 //   device identity stored in localStorage.
-// • Profile is local-first (localStorage). Scans are unlimited — no ads.
+// • Profile is local-first (localStorage). Passes are device-bound.
 // • LAUNCH MODE: local-only. No cloud sync. Profile, history, goals
 //   and diary live in this browser's localStorage only.
 // • Cloud sync stays DISABLED until an authenticated backend with
@@ -11,7 +11,7 @@
 // • The old public cloud write key has been REMOVED from this file;
 //   it must also be revoked at the provider (see APPLIED.md) —
 //   removing it here does not erase it from git history.
-// • Your data stays on this device. AI estimates only, no medical claims.
+// • Your data stays on this device. Estimates only, no medical claims.
 // ============================================================
 
 // Cloud sync disabled at launch. When an authenticated backend lands,
@@ -94,7 +94,7 @@ async function loadUserData() {
 
 // Erase everything CalcuBite stored on this device, then reload.
 window.cbDeleteAllLocalData = function () {
-  ['cb_device_id', 'cb_profile', 'cb_history', 'cb_goals', 'cb_diary', 'cb_streak_days', 'cb_ref_code', 'cb_referred_by', 'cb_share_count']
+  ['cb_pass','cb_device_id', 'cb_profile', 'cb_history', 'cb_goals', 'cb_diary', 'cb_streak_days', 'cb_ref_code', 'cb_referred_by', 'cb_share_count']
     .forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
   location.reload();
 };
@@ -183,7 +183,7 @@ function updateUIForUser() {
       userAvatarElem.textContent = initial;
     }
   }
-  if (userTierElem) userTierElem.textContent = 'Free';
+  if (userTierElem) userTierElem.textContent = 'Device pass';
   if (userProfileElem) userProfileElem.style.display = 'flex';
 }
 
@@ -209,7 +209,7 @@ function showLandingPage() { checkAuth(); }
 // Scan limits (freemium) — local-first
 // ------------------------------------------------------------
 async function updateScansRemaining(scansUsed = 1) {
-  // CalcuBite is ad-free: scans are unlimited. Kept for API compatibility.
+  // The server counts analysis requests. Kept for API compatibility.
   return true;
 }
 

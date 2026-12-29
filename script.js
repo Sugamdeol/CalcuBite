@@ -27,121 +27,90 @@ const tabContents = document.querySelectorAll('.tab-content');
 const macroSection = document.getElementById('macronutrient-section');
 
 // ============================================================
-// AI — GPT-6 Luna via Arena, through our Vercel serverless proxy
-// (api/gemini.js). The API key lives in the ARENA_API_KEY env var on
-// Vercel — never in this repo or the browser bundle.
-// Primary model: gpt-6-luna (Sugam's choice, verified live with a real
-// food photo). Fallbacks: gemini-3.8-flash, gemini-4-hydrogen.
-// The proxy retries and falls through the model chain on 429/503
-// (demand spikes); we also retry once client-side.
-// ============================================================
 const AI_PROXY_URL = '/api/gemini';
-
-const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Never show a raw HTTP code or developer string to the user.
 function friendlyAiError(err) {
   const m = (err && err.message) || '';
-  if (/busy|429|503|unavailable/i.test(m)) return 'The AI is busy right now. Try again in a minute — or search the food database instead.';
+  if (/maintenance|limit reached|No food identified/i.test(m)) return m;
+  if (/busy|429|503|unavailable/i.test(m)) return 'The service is busy right now. Try again in a minute — or search the food database instead.';
   if (/HTTP|timed out|timeout/i.test(m)) return 'That took too long — check your connection and try again.';
   if (/pars|unreadable|did not contain/i.test(m)) return "That photo didn't give a clear result. Try a closer, brighter photo, or type what you ate.";
   return "That didn't work — check your connection and try again, or type what you ate instead.";
 }
 
-// Convert OpenAI-style messages (system/user/assistant, text + image_url
-// content parts) into Gemini generateContent format.
-function toGeminiRequest(messages, opts) {
-  let systemText = '';
-  const contents = [];
-  for (const msg of messages) {
-    if (msg.role === 'system') {
-      if (typeof msg.content === 'string') {
-        systemText += (systemText ? '\n' : '') + msg.content;
-      }
-      continue;
-    }
-    const role = msg.role === 'assistant' ? 'model' : 'user';
-    const parts = [];
-    if (typeof msg.content === 'string') {
-      parts.push({ text: msg.content });
-    } else if (Array.isArray(msg.content)) {
-      for (const part of msg.content) {
-        if (part.type === 'text' && part.text) parts.push({ text: part.text });
-        if (part.type === 'image_url' && part.image_url && part.image_url.url) {
-          const m = part.image_url.url.match(/^data:(image\/[a-zA-Z+.]+);base64,(.+)$/);
-          if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
-        }
-      }
-    }
-    if (parts.length) contents.push({ role, parts });
+async function verifyFreeScan(sitekey) {
+  if (!window.turnstile) await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onload=resolve;
+    script.onerror=()=>reject(Error('Verification unavailable'));
+    document.head.append(script);
+  });
+  const dialog=document.createElement('dialog');
+  const box=document.createElement('div');
+  dialog.append(box);
+  document.body.append(dialog);
+  dialog.showModal();
+  let widget;
+  try {
+    return await new Promise((resolve,reject)=>{
+      dialog.oncancel=()=>reject(new DOMException('Cancelled','AbortError'));
+      widget=window.turnstile.render(box,{sitekey,callback:resolve,
+        'error-callback':()=>reject(Error('Verification unavailable'))});
+    });
+  } finally {
+    if(widget) window.turnstile.remove(widget);
+    dialog.remove();
   }
-  const body = {
-    contents,
-    generationConfig: {
-      ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
-      maxOutputTokens: opts.max_tokens || 8192
-    }
-  };
-  if (systemText) body.systemInstruction = { parts: [{ text: systemText }] };
-  return body;
 }
 
-async function aiChat(messages, opts = {}) {
-  const body = toGeminiRequest(messages, opts);
-  let lastErr;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (opts.signal?.aborted) throw new DOMException('Cancelled','AbortError');
-    if (attempt > 0) await sleepMs(4000);
-    let res;
-    try {
-      res = await window.cb.fetchWithTimeout(AI_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body }),
-        signal: opts.signal
-      }, 55000);
-    } catch (netErr) {
-      if (netErr.name === 'AbortError') throw netErr;
-      lastErr = netErr;
+let scanSession;
+async function scanRequest(payload,signal,route=AI_PROXY_URL) {
+  await window.cbPaid.ready;
+  for(let attempt=0;attempt<2;attempt++){
+    const headers={'Content-Type':'application/json',...window.cbPaid.headers()};
+    if(!scanSession || scanSession.until<Date.now()){
+      const session=await window.cb.fetchWithTimeout('/api/session',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({deviceId:headers['X-Device-Id']}),signal
+      });
+      if(!session.ok) throw Error('Scan session unavailable');
+      scanSession={...await session.json(),until:Date.now()+540000};
+    }
+    headers['X-Session-Token']=scanSession.sessionToken;
+    if(scanSession.siteKey&&!headers['X-Pass-Token'])
+      headers['X-Turnstile-Token']=await verifyFreeScan(scanSession.siteKey);
+    const res=await window.cb.fetchWithTimeout(route,{
+      method:'POST',headers,body:JSON.stringify(payload),signal
+    },105000);
+    if(res.status===401) scanSession=null;
+    if(res.status===402){
+      if(attempt || !await window.cbPaid.checkout()) throw new DOMException('Cancelled','AbortError');
       continue;
     }
-    if (res.status === 429 || res.status === 503) {
-      lastErr = new Error('busy'); // proxy exhausted model chain -> retry once
-      continue;
-    }
-    if (!res.ok) {
-      if (res.status === 429 || res.status === 503) throw new Error('The AI service is busy right now (high demand). Please try again in a minute.');
-      throw new Error('The AI service could not finish that request. Please try again.');
-    }
-    const data = await res.json();
-    const parts = data && data.candidates && data.candidates[0] &&
-      data.candidates[0].content && data.candidates[0].content.parts;
-    const content = parts ? parts.map((p) => p.text || '').join('') : '';
-    if (content) return content;
-    lastErr = new Error('empty response');
+    const data=await res.json();
+    if(!res.ok) throw Error(data.error||'Service unavailable');
+    return data.candidates[0].content.parts[0].text;
   }
-  throw lastErr && lastErr.message === 'busy'
-    ? new Error('The AI service is busy right now (high demand). Please try again in a minute.')
-    : new Error('AI service error: ' + (lastErr && lastErr.message ? lastErr.message : 'unknown'));
+}
+function nutritionTask(task,input,signal){
+  return scanRequest({task,input},signal,'/api/nutrition');
 }
 
 // Downscale huge camera photos before upload (keeps requests fast + cheap)
-function shrinkBase64Image(base64, maxDim = 1400, quality = 0.85) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const { width, height } = img;
-      if (!width || !height || (width <= maxDim && height <= maxDim)) return resolve(base64);
-      const scale = maxDim / Math.max(width, height);
-      const c = document.createElement('canvas');
-      c.width = Math.round(width * scale);
-      c.height = Math.round(height * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL('image/jpeg', quality).split(',')[1]);
-    };
-    img.onerror = () => resolve(base64);
-    img.src = 'data:image/jpeg;base64,' + base64;
-  });
+async function shrinkBase64Image(base64, maxDim = 768, quality = 0.72) {
+  const img = new Image();
+  img.src = 'data:image/jpeg;base64,' + base64;
+  await img.decode();
+  const { width, height } = img;
+  if (!width || !height) throw Error('Unreadable photo');
+  const scale = Math.min(1, maxDim / Math.max(width, height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(width * scale));
+  c.height = Math.max(1, Math.round(height * scale));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality).split(',')[1];
 }
 
 // ============================================================
@@ -190,32 +159,14 @@ async function handleHealthAdvice() {
 
   adviceContent.innerHTML = '<div class="advice-loading"><div class="spinner"></div><p>Creating your personalized advice...</p></div>';
 
-  const prompt = `You are CalcuBite AI, a friendly, evidence-based nutrition and wellness coach.
-Here is the user's health profile:
-${facts.join('\n')}
-
-Write personalized, practical nutrition and lifestyle advice for this person. Include:
-1. A short overall assessment (include BMI if height and weight are provided).
-2. What to eat more of and what to limit, tailored to their goal, activity level, and any conditions.
-3. Three to five concrete, realistic daily habits they can start now.
-4. One important safety note if they listed a medical condition.
-
-Keep it warm, clear, and scannable with short sections and bullet points. Use **bold** for key points. Do not diagnose; remind them to consult a professional for medical conditions.`;
-
   try {
-    const advice = await aiChat(
-      [
-        { role: 'system', content: 'You are a supportive, evidence-based nutrition coach.' },
-        { role: 'user', content: prompt }
-      ],
-      { temperature: 0.6, max_tokens: 900 }
-    );
+    const advice=await nutritionTask('advice',facts);
     adviceContent.innerHTML = advice
       ? `<div class="advice-text">${renderAdviceText(advice)}</div>`
       : '<p>Sorry, I could not generate advice right now. Please try again.</p>';
     if (window.store && window.store.trackStat) window.store.trackStat('advice');
   } catch (err) {
-    adviceContent.innerHTML = '<p>Could not reach the AI service. Please check your connection and try again.</p>';
+    adviceContent.innerHTML = '<p>Could not reach the service. Please check your connection and try again.</p>';
   }
 }
 
@@ -453,288 +404,10 @@ async function analyzeImage(base64Image) {
   const task = window.cb.beginTask('Analyzing your photo...');
   if (!task) return;
   try {
-  let systemPrompt;
+  const jpeg = await shrinkBase64Image(base64Image);
+  const body={contents:[{role:'user',parts:[{inline_data:{mime_type:'image/jpeg',data:jpeg}}]}]};
+  let aiContent=await scanRequest({body},task.controller.signal);
   
-  let goalContext = '';
-  // Personalize with the user's health profile (if they filled it in)
-  const healthProfile = window.auth.getHealth ? window.auth.getHealth() : {};
-  const healthFacts = buildHealthSummary(healthProfile);
-  if (healthFacts.length > 0) {
-    goalContext += 'The user has provided this health profile - tailor your analysis to them:\n' + healthFacts.join('\n') + '\n\n';
-  }
-  if (userHealthGoals && userHealthGoals.length > 0) {
-    goalContext += 'The user has the following health goals:\n';
-    userHealthGoals.forEach(goal => {
-      goalContext += `- ${goal.type}: ${goal.target} (Timeline: ${goal.timeline})\n`;
-    });
-    goalContext += '\nPlease consider these goals in your analysis and provide specific advice related to them.\n\n';
-  }
-  
-  if (currentMode === 'label') {
-    systemPrompt = `You are an advanced nutrition and food safety expert. ${goalContext}Analyze the ingredients list and provide:
-1. A health rating from 1-10
-2. A detailed breakdown of concerning ingredients with specific health impacts
-3. Comprehensive health insights and recommendations
-4. Alternative suggestions for healthier options
-5. Long-term health implications
-6. Nutrition breakdown estimates with percentages of daily values
-
-Your response MUST be valid JSON with this structure:
-{
-  "rating": number,
-  "ratingExplanation": string,
-  "ingredients": {
-    "concerning": [
-      {
-        "name": string,
-        "risk": "high" | "medium" | "low",
-        "impact": string,
-        "whyAvoid": string,
-        "scientificEvidence": string
-      }
-    ],
-    "safe": [string]
-  },
-  "insights": [
-    {
-      "category": string,
-      "details": string,
-      "recommendation": string,
-      "evidence": string
-    }
-  ],
-  "healthImplications": {
-    "shortTerm": [string],
-    "longTerm": [string]
-  },
-  "alternatives": [
-    {
-      "name": string,
-      "benefits": string,
-      "whereToFind": string
-    }
-  ],
-  "nutritionEstimate": {
-    "calories": string,
-    "sugar": string,
-    "sodium": string,
-    "artificialContent": string,
-    "preservatives": string,
-    "transFat": string,
-    "dailyValuePercentages": {
-      "sugar": number,
-      "sodium": number,
-      "fat": number
-    }
-  }${userHealthGoals && userHealthGoals.length > 0 ? `,
-  "goalAlignment": [
-    {
-      "goalType": string,
-      "alignment": "good" | "neutral" | "poor",
-      "recommendation": string
-    }
-  ]` : ''}
-}`;
-  } else if (currentMode === 'food') {
-    systemPrompt = `You are an advanced nutrition and food science expert. ${goalContext}Analyze the food in this image and provide:
-1. A health rating from 1-10
-2. Identification of the food items visible
-3. Estimated nutritional profile and caloric content
-4. Potential health benefits and concerns
-5. Dietary considerations (e.g., good for keto, vegan, etc.)
-6. Healthier preparation suggestions if applicable
-7. Scientific evidence and nutritional data sources
-
-Your response MUST be valid JSON with this structure:
-{
-  "rating": number,
-  "ratingExplanation": string,
-  "foodIdentification": {
-    "mainItems": [string],
-    "ingredients": [string],
-    "estimatedCuisine": string,
-    "mealType": string
-  },
-  "ingredients": {
-    "concerning": [
-      {
-        "name": string,
-        "risk": "high" | "medium" | "low",
-        "impact": string,
-        "whyAvoid": string,
-        "scientificEvidence": string
-      }
-    ],
-    "beneficial": [
-      {
-        "name": string,
-        "benefits": string,
-        "nutrientsProvided": [string]
-      }
-    ]
-  },
-  "insights": [
-    {
-      "category": string,
-      "details": string,
-      "recommendation": string,
-      "evidence": string
-    }
-  ],
-  "healthImplications": {
-    "shortTerm": [string],
-    "longTerm": [string]
-  },
-  "alternatives": [
-    {
-      "name": string,
-      "benefits": string,
-      "preparation": string
-    }
-  ],
-  "nutritionEstimate": {
-    "calories": string,
-    "protein": string,
-    "carbs": string,
-    "fat": string,
-    "fiber": string,
-    "vitamins": [string],
-    "minerals": [string],
-    "macroRatio": {
-      "protein": number,
-      "carbs": number,
-      "fat": number
-    }
-  },
-  "dietaryConsiderations": [string],
-  "preparationTips": [string]
-}${userHealthGoals && userHealthGoals.length > 0 ? `,
-  "goalAlignment": [
-    {
-      "goalType": string,
-      "alignment": "good" | "neutral" | "poor",
-      "recommendation": string
-    }
-  ]` : ''}
-}`;
-  } else if (currentMode === 'gym') {
-    systemPrompt = `You are an advanced sports nutrition and fitness expert. ${goalContext}Analyze the food in this image from a workout and fitness perspective:
-1. A fitness rating from 1-10
-2. Identification of the food items visible
-3. Pre-workout and post-workout suitability assessment
-4. Protein quality and quantity analysis
-5. Energy provision for different workout types
-6. Recovery potential and muscle-building properties
-7. Scientific evidence and nutritional data for athletes
-
-Your response MUST be valid JSON with this structure:
-{
-  "rating": number,
-  "ratingExplanation": string,
-  "foodIdentification": {
-    "mainItems": [string],
-    "ingredients": [string],
-    "estimatedCuisine": string,
-    "mealType": string
-  },
-  "workoutSuitability": {
-    "preWorkout": {
-      "rating": number,
-      "timing": string,
-      "benefits": [string],
-      "concerns": [string]
-    },
-    "postWorkout": {
-      "rating": number,
-      "timing": string,
-      "benefits": [string],
-      "concerns": [string]
-    },
-    "bestFor": [string]
-  },
-  "proteinAnalysis": {
-    "quantity": string,
-    "quality": string,
-    "aminoAcids": {
-      "bcaa": string,
-      "leucine": string,
-      "complete": boolean
-    },
-    "absorptionRate": string
-  },
-  "energyProvision": {
-    "glycemicLoad": string,
-    "energyRelease": string,
-    "enduranceSupport": number,
-    "strengthSupport": number,
-    "hiitSupport": number
-  },
-  "nutritionEstimate": {
-    "calories": string,
-    "protein": string,
-    "carbs": string,
-    "fat": string,
-    "fiber": string,
-    "electrolytes": [string],
-    "macroRatio": {
-      "protein": number,
-      "carbs": number,
-      "fat": number
-    }
-  },
-  "recoveryPotential": {
-    "rating": number,
-    "inflammationReduction": string,
-    "glycogenReplenishment": string,
-    "muscleRepair": string
-  },
-  "fitnessConsiderations": [string],
-  "supplementSuggestions": [string]
-}${userHealthGoals && userHealthGoals.length > 0 ? `,
-  "goalAlignment": [
-    {
-      "goalType": string,
-      "alignment": "good" | "neutral" | "poor",
-      "recommendation": string
-    }
-  ]` : ''}
-}`;
-  }
-
-  const userPrompt = currentMode === 'label' ? 
-    "Analyze this food label and provide detailed insights:" : 
-    (currentMode === 'food' ? 
-      "Analyze this food image and provide detailed nutritional insights:" :
-      "Analyze this food image from a fitness and workout perspective:");
-  
-  // Gemini call (free tier) — image analysis
-  let aiContent;
-  try {
-    const compactImage = await shrinkBase64Image(base64Image);
-    aiContent = await aiChat([
-      {
-        role: "system",
-        content: systemPrompt
-      },
-      {
-        role: "user",
-        content: [
-          {
-            type: "text",
-            text: userPrompt
-          },
-          {
-            type: "image_url",
-            image_url: { url: `data:image/jpeg;base64,${compactImage}` }
-          }
-        ]
-      }
-    ], { signal:task.controller.signal });
-  } catch (err) {
-    if (err.name === 'AbortError') throw err;
-    throw new Error('AI service error: ' + (err.message || err));
-  }
-
   if (typeof aiContent === 'string') {
     // Strip markdown code fences some models wrap JSON in
     aiContent = aiContent.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
@@ -766,6 +439,7 @@ Your response MUST be valid JSON with this structure:
   if (task.controller.signal.aborted) return;
 
   // Display the results
+  if(analysisData.notFood) throw Error('No food identified. Try a clearer photo.');
   displayResults(analysisData);
   // Keep the scanned photo for the share card (never stored in localStorage).
   if (analysisData) {
@@ -784,7 +458,7 @@ Your response MUST be valid JSON with this structure:
 // Macro bars, or an honest "Not provided" when the AI gave no split.
 // Never invent a default split (the old code used 25/50/25 for every food).
 function macroBarsHtml(mr, nutrition) {
-  if (!mr) return '<div class="nutrition-item"><small>Macro split</small><div class="nutrition-value">Not provided</div><small>The AI did not report a macro split for this estimate.</small></div>';
+  if (!mr) return '<div class="nutrition-item"><small>Macro split</small><div class="nutrition-value">Not provided</div><small>The service did not report a macro split for this estimate.</small></div>';
   const item = (label, key, color) => '<div class="nutrition-item"><small>' + label + '</small><div class="nutrition-value">' + (nutrition[key] || 'N/A') + '</div><div class="progress-bar"><div class="progress" style="width: ' + (mr[key] || 0) + '%; background-color: ' + color + ';"></div></div><small>' + (mr[key] || 0) + '% of calories</small></div>';
   return item('Protein', 'protein', 'var(--primary)') + item('Carbs', 'carbs', 'var(--secondary)') + item('Fat', 'fat', 'var(--warning)');
 }
@@ -948,7 +622,9 @@ function displayResults(data) {
   // Ingredients Analysis - handle all modes
   const ingredientsDiv = document.getElementById('ingredients');
   
+  ingredientsDiv.replaceChildren();
   if (currentMode === 'label') {
+    if(data.foodIdentification?.mainItems) ingredientsDiv.textContent=data.foodIdentification.mainItems.join(', ');
     if (data.ingredients?.concerning) {
       ingredientsDiv.innerHTML = `
         <div class="ingredients-warning">
@@ -1450,7 +1126,7 @@ function createMacronutrientChart(data) {
   });
 }
 
-// AI Chat Assistant functionality
+// Chat Assistant functionality
 async function submitAIQuestion() {
   const questionInput = document.getElementById('ai-question-input');
   const chatContainer = document.getElementById('ai-chat-container');
@@ -1502,52 +1178,8 @@ async function submitAIQuestion() {
   chatContainer.scrollTop = chatContainer.scrollHeight;
   
   try {
-    // Create system message based on analysis data
-    let systemMessage = `You are a helpful nutrition assistant named CalcuBite AI. 
-Answer questions about nutrition, ingredients, health implications, and dietary advice.
-${analysisData ? 'The user has just scanned a food item with the following analysis:' : ''}`;
-
-    if (analysisData) {
-      if (currentMode === 'label') {
-        systemMessage += `
-- Overall health rating: ${analysisData.rating}/10
-- Key concerning ingredients: ${analysisData.ingredients?.concerning?.map(i => i.name).join(', ') || 'None'}
-- Main health insights: ${analysisData.insights?.map(i => i.category).join(', ') || 'None available'}`;
-      } else {
-        systemMessage += `
-- Food identified: ${analysisData.foodIdentification?.mainItems?.join(', ') || 'Unknown'}
-- Overall health rating: ${analysisData.rating}/10
-- Key beneficial ingredients: ${analysisData.ingredients?.beneficial?.map(i => i.name).join(', ') || 'None'}
-- Dietary considerations: ${analysisData.dietaryConsiderations?.join(', ') || 'None specified'}`;
-      }
-    }
-    
-    systemMessage += `
-Be helpful, accurate, and provide evidence-based advice. Keep answers concise but informative.
-If the user asks about something not related to nutrition or health, politely redirect them.`;
-
-    // Prepare messages for the API
-    const messages = [
-      {
-        role: "system",
-        content: systemMessage
-      }
-    ];
-    
-    // Only use the last 10 messages to avoid token limits
-    if (conversationHistory.length > 10) {
-      conversationHistory = conversationHistory.slice(-10);
-    }
-    
-    messages.push(...conversationHistory);
-    
-    // Make request to Gemini (free tier)
-    let aiResponse;
-    try {
-      aiResponse = await aiChat(messages, { temperature: 0.7 });
-    } catch (err) {
-      throw new Error('AI service error: ' + (err.message || err));
-    }
+    const topic=/protein/i.test(question)?'protein':/carb/i.test(question)?'carbs':/fat/i.test(question)?'fat':/portion|amount/i.test(question)?'portion':/ingredient|allerg/i.test(question)?'ingredients':'overview';
+    let aiResponse=await nutritionTask('explain',{topic,items:analysisData?.foodIdentification?.mainItems||[],nutrition:analysisData?.nutritionEstimate||{}});
     aiResponse = aiResponse || "Sorry, I couldn't generate a response.";
     window.store.trackStat('chats');
     
@@ -1593,7 +1225,7 @@ If the user asks about something not related to nutrition or health, politely re
       </div>
     `;
     
-    console.error('AI Chat Error:', error);
+    console.error('Chat Error:', error);
     
     // Scroll to bottom
     chatContainer.scrollTop = chatContainer.scrollHeight;
@@ -1650,8 +1282,8 @@ function showDashboard(focusReport = false) {
                       <i class="fas fa-bolt"></i>
                     </div>
                     <div class="stat-data">
-                      <h4>Cost</h4>
-                      <p id="dashboard-scans-remaining">Free</p>
+                      <h4>Access</h4>
+                      <p id="dashboard-scans-remaining">Device pass</p>
                     </div>
                   </div>
                 </div>
@@ -1784,7 +1416,7 @@ function updateDashboardUI() {
   const lastScanEl = document.getElementById('dashboard-last-scan');
   
   if (totalScansEl) totalScansEl.textContent = userDashboardData.scans?.length || 0;
-  if (scansRemainingEl) scansRemainingEl.textContent = 'Free';
+  if (scansRemainingEl) scansRemainingEl.textContent = 'Device pass';
   
   // Last scan date
   if (lastScanEl) {
@@ -2307,13 +1939,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   
-  // AI Chat submit button
+  // Chat submit button
   const aiSubmitBtn = document.getElementById('ai-submit-button');
   if (aiSubmitBtn) {
     aiSubmitBtn.addEventListener('click', submitAIQuestion);
   }
   
-  // AI Chat input enter key
+  // Chat input enter key
   const aiQuestionInput = document.getElementById('ai-question-input');
   if (aiQuestionInput) {
     aiQuestionInput.addEventListener('keydown', (e) => {

@@ -1,5 +1,5 @@
-const CACHE = 'calcubite-v17-returning-redirect';
-const ASSETS = ['/','/index.html','/app.html','/style.css','/ascent.css','/modern.css','/core.js','/presentation.js','/workspace.js','/script.js','/auth.js','/off.js','/diary.js','/onboarding.js','/vendor/zxing.min.js','/manifest.json'];
+const CACHE = 'calcubite-v19-session';
+const ASSETS = ['/','/index.html','/app.html','/style.css','/ascent.css','/modern.css','/core.js','/presentation.js','/workspace.js','/script.js','/auth.js','/paid.js','/off.js','/diary.js','/onboarding.js','/vendor/zxing.min.js','/manifest.json'];
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache => Promise.allSettled(ASSETS.map(path => cache.add(path)))));
@@ -17,7 +17,7 @@ self.addEventListener('fetch', event => {
       if (response.ok) await cache.put(request,response.clone());
       return response;
     } catch (error) {
-      const stored=await cache.match(request);
+      const stored=await cache.match(request) || await cache.match(url.pathname);
       if (stored) return stored;
       if (request.mode==='navigate') return (await cache.match('/app.html')) || Response.error();
       return Response.error();

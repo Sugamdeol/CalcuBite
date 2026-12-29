@@ -12,7 +12,7 @@
   function analysisBasis(data) {
     if(data.productMeta?.source==='off') return 'Database values per 100 g';
     const text=String(data.nutritionEstimate?.calories||'');
-    return /100\s*g/i.test(text) ? 'AI estimate per 100 g' : /serving|portion/i.test(text) ? 'AI estimate per serving' : 'AI estimate. Check the portion before logging.';
+    return /100\s*g/i.test(text) ? 'Estimate per 100 g' : /serving|portion/i.test(text) ? 'Estimate per serving' : 'Estimate. Check the portion before logging.';
   }
   function renderAnalysis(data) {
     const host=document.getElementById('healthScore'), nutritionHost=document.getElementById('nutritionBreakdown');
@@ -59,9 +59,9 @@
   }
   function reportHTML(raw) {
     const report=parseReport(raw);
-    if(!report)return `<article class="report-article"><h4>Your weekly review</h4>${String(raw).split('\n').filter(line=>line.trim()).map(line=>`<p>${esc(line.replace(/^[-*•]\s*/,''))}</p>`).join('')}<p class="report-note">AI guidance based on your logged entries.</p></article>`;
+    if(!report)return `<article class="report-article"><h4>Your weekly review</h4>${String(raw).split('\n').filter(line=>line.trim()).map(line=>`<p>${esc(line.replace(/^[-*•]\s*/,''))}</p>`).join('')}<p class="report-note">Guidance based on your logged entries.</p></article>`;
     const list=items=>`<ul>${items.slice(0,5).map(item=>`<li>${esc(typeof item==='string'?item:JSON.stringify(item))}</li>`).join('')}</ul>`;
-    return `<article class="report-article"><div class="report-summary"><span class="report-label">Weekly review</span><h4>A look at your logged meals</h4><p>${esc(report.summary)}</p></div><div class="report-columns"><section><h5>What went well</h5>${report.wentWell.length?list(report.wentWell):'<p>Not enough information to identify a pattern yet.</p>'}</section><section><h5>Worth a closer look</h5>${report.watch.length?list(report.watch):'<p>No specific pattern was identified.</p>'}</section></div><section class="report-next"><h5>Try next week</h5><ol>${report.nextWeek.slice(0,3).map((item,index)=>`<li><span>${index+1}</span><p>${esc(typeof item==='string'?item:JSON.stringify(item))}</p></li>`).join('')}</ol></section><p class="report-note">AI guidance based on logged entries. Estimates may differ from actual intake.</p></article>`;
+    return `<article class="report-article"><div class="report-summary"><span class="report-label">Weekly review</span><h4>A look at your logged meals</h4><p>${esc(report.summary)}</p></div><div class="report-columns"><section><h5>What went well</h5>${report.wentWell.length?list(report.wentWell):'<p>Not enough information to identify a pattern yet.</p>'}</section><section><h5>Worth a closer look</h5>${report.watch.length?list(report.watch):'<p>No specific pattern was identified.</p>'}</section></div><section class="report-next"><h5>Try next week</h5><ol>${report.nextWeek.slice(0,3).map((item,index)=>`<li><span>${index+1}</span><p>${esc(typeof item==='string'?item:JSON.stringify(item))}</p></li>`).join('')}</ol></section><p class="report-note">Guidance based on logged entries. Estimates may differ from actual intake.</p></article>`;
   }
   root.cbPresentation={macroShares,analysisBasis,renderAnalysis,weekSummary,renderWeekSummary,parseReport,reportHTML};
   if(typeof module!=='undefined')module.exports=root.cbPresentation;

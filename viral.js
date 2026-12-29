@@ -47,7 +47,7 @@
   }
   function analysisBasis(data) {
     if (root.cbPresentation && root.cbPresentation.analysisBasis) return root.cbPresentation.analysisBasis(data);
-    return 'AI estimate. Check the portion before logging.';
+    return 'Estimate. Check the portion before logging.';
   }
 
   /* ---------- referral (no login) ---------- */
@@ -90,14 +90,14 @@
     var kcalStr = kcal == null ? '?' : Math.round(kcal).toLocaleString('en-IN');
     var url = referralLink('share');
     var map = {
-      shock: 'I thought 1 ' + name + ' was a "light snack". CalcuBite says ~' + kcalStr + ' kcal and ' + score + '/10. My evening snack was a whole meal. Scan your food free, no login: ' + url + ' #CalcuBite',
+      shock: 'I thought 1 ' + name + ' was a "light snack". CalcuBite says ~' + kcalStr + ' kcal and ' + score + '/10. My evening snack was a whole meal. Scan your food: ' + url + ' #CalcuBite',
       win: name + ' scored ' + score + '/10 on CalcuBite and I finally have proof my plate is elite. ' + kcalStr + ' kcal, scanned in 3 seconds. Try your plate: ' + url + ' #CalcuBite #RateMyThali',
-      duel: 'I scanned two plates on CalcuBite — one scored ' + score + '/10, the other did not come close. Free, no login. Which one do you think won? ' + url + ' #CalcuBite',
+      duel: 'I scanned two plates on CalcuBite — one scored ' + score + '/10, the other did not come close. No login. Which one do you think won? ' + url + ' #CalcuBite',
       streak: 'Day ' + (extra.days || '?') + ' of scanning everything I eat with CalcuBite. No login, no ads, just the truth about my food. Join the streak: ' + url + ' #CalcuBite',
-      chai: 'Your daily chai with sugar is ~' + kcalStr + ' kcal. Two cups a day = a whole extra meal every week. I checked mine on CalcuBite (free, no login): ' + url + ' #CalcuBite',
-      friend: 'I scanned my ' + name + ' — ' + score + '/10, ' + kcalStr + ' kcal. Scan yours and beat my score. Free, no login: ' + url + ' #CalcuBite'
+      chai: 'Your daily chai with sugar is ~' + kcalStr + ' kcal. Two cups a day = a whole extra meal every week. I checked mine on CalcuBite (no login): ' + url + ' #CalcuBite',
+      friend: 'I scanned my ' + name + ' — ' + score + '/10, ' + kcalStr + ' kcal. Scan yours and beat my score. No login: ' + url + ' #CalcuBite'
     };
-    if (!data || kind === 'generic') return 'Snap your food, know what\'s really in it. CalcuBite AI — free, no login, no ads: ' + APP_URL + ' #CalcuBite';
+    if (!data || kind === 'generic') return 'Snap your food, know what\'s really in it. CalcuBite — no login, no ads: ' + APP_URL + ' #CalcuBite';
     // Auto-pick when no kind given: low score = shock, high score = win.
     if (!kind) kind = (score != null && score < 5) ? 'shock' : 'win';
     return map[kind] || map.win;
@@ -274,7 +274,7 @@
     else wrapText(ctx, name, 60, y, W - 120, 68, 2);
     y += 150;
     ctx.fillStyle = '#525252'; ctx.font = '500 30px Inter, Arial, sans-serif';
-    var verdict = score == null ? 'Scanned with CalcuBite AI' :
+    var verdict = score == null ? 'Scanned with CalcuBite' :
       score >= 7 ? 'Higher app score — a solid pick.' :
       score >= 4 ? 'Middle app score — fine in a portion.' :
       'Lower app score — tasty, but heavy.';
@@ -319,11 +319,11 @@
     var fy = H - 130;
     ctx.fillStyle = '#141414'; ctx.fillRect(0, fy, W, 130);
     ctx.fillStyle = '#FFF8E8'; ctx.font = '800 34px Inter, Arial, sans-serif';
-    ctx.fillText('CalcuBite AI', 60, fy + 52);
+    ctx.fillText('CalcuBite', 60, fy + 52);
     ctx.font = '500 26px Inter, Arial, sans-serif';
-    ctx.fillText('calcubite.vercel.app · Free, no login', 60, fy + 92);
+    ctx.fillText('calcubite.vercel.app · No login', 60, fy + 92);
     ctx.fillStyle = '#CBB7FF'; ctx.font = '500 22px Inter, Arial, sans-serif';
-    ctx.fillText('AI estimate, not medical advice', 60, fy + 118);
+    ctx.fillText('Estimate, not medical advice', 60, fy + 118);
     var qr = await loadImage('https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=' + encodeURIComponent(link));
     if (qr) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(W - 160, fy + 12, 106, 106); ctx.drawImage(qr, W - 154, fy + 18, 94, 94); }
     else { ctx.fillStyle = '#D7FE3F'; ctx.font = '700 24px Inter, Arial, sans-serif'; ctx.fillText('Scan me →', W - 200, fy + 66); }

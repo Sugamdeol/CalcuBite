@@ -48,7 +48,7 @@
       try { data = JSON.parse(candidate); break; } catch { /* try next */ }
     }
     if (!data || Array.isArray(data) || typeof data !== 'object') {
-      throw new Error('The AI returned an unreadable result. Please retry with a clearer photo or description.');
+      throw new Error('The service returned an unreadable result. Please retry with a clearer photo or description.');
     }
     const hasAnalysis = data.nutritionEstimate || data.foodIdentification || data.ingredients;
     if (!hasAnalysis && data.notFood !== true) {
