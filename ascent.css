@@ -236,7 +236,8 @@ h1,h2,h3 { font-weight:900; letter-spacing:-.04em; }
 #account-bar #account-button { border:2px solid var(--border-color); background:var(--ascent-lime); color:#171717; }
 #account-button:disabled { cursor:default; } #account-button{max-width:min(62vw,320px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #account-logout { flex:none; text-decoration:underline; }
-#account-dialog { margin:auto; position:fixed; inset:0; width:min(92vw,420px); max-height:92dvh; overflow:auto; background:var(--bg-secondary); color:var(--text-primary); padding:24px; border:2px solid var(--border-color); border-radius:2px; box-shadow:6px 6px 0 var(--border-color); font:15px/1.55 system-ui,sans-serif; }
+#account-dialog { box-sizing:border-box; margin:auto; position:fixed; inset:0; width:min(calc(100vw - 24px),420px); max-width:calc(100vw - 24px); height:fit-content; max-height:calc(100dvh - 24px); overflow:auto; background:var(--bg-secondary); color:var(--text-primary); padding:24px; border:2px solid var(--border-color); border-radius:2px; box-shadow:6px 6px 0 var(--border-color); font:15px/1.55 system-ui,sans-serif; }
+#account-dialog *, #account-dialog *::before, #account-dialog *::after { box-sizing:border-box; }
 #account-dialog::backdrop { background:#171717aa; }
 #account-dialog form { display:grid; gap:12px; }
 #account-dialog h2 { margin:6px 0 0; font-size:32px; line-height:1.05; }
@@ -245,10 +246,10 @@ h1,h2,h3 { font-weight:900; letter-spacing:-.04em; }
 #account-dialog :is(input,button) { font:inherit; }
 #account-dialog input { min-height:48px; width:100%; box-sizing:border-box; padding:10px 12px; color:var(--text-primary); background:var(--bg-primary); border:2px solid var(--border-color); border-radius:2px; }
 #account-dialog button { min-height:44px; cursor:pointer; font-weight:700; }
-#account-dialog [type=submit] { width:100%; border:2px solid #171717; background:var(--ascent-magenta); color:#171717; }
+#account-dialog [type=submit] { width:100%; min-height:52px; border:2px solid #171717; background:var(--ascent-lime); color:#171717; font-size:16px; }
 #account-dialog [type=submit]:disabled { opacity:.65; cursor:wait; }
 #account-dialog [data-close] { justify-self:end; min-width:44px; background:transparent; color:var(--text-primary); border:1px solid var(--border-color); }
-#account-dialog [data-view] { justify-self:start; padding:4px 0; border:0; background:transparent; color:var(--primary-dark); text-decoration:underline; }
+#account-dialog [data-view] { justify-self:stretch; width:100%; padding:10px 12px; border:2px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary); }
 #account-dialog [role=status] { min-height:1.5em; color:var(--text-primary); }
 #account-dialog [hidden], #account-bar [hidden] { display:none; }
 .dark-theme #account-dialog [data-view] { color:var(--primary-dark); }

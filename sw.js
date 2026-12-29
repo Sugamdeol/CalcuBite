@@ -1,5 +1,5 @@
-const CACHE = 'calcubite-v21-account';
-const ASSETS = ['/','/index.html','/app.html','/style.css','/ascent.css','/modern.css','/core.js','/presentation.js','/workspace.js','/script.js','/auth.js','/plan.js','/account.js','/paid.js','/off.js','/diary.js','/onboarding.js','/vendor/zxing.min.js','/manifest.json'];
+const CACHE = 'calcubite-v22-account';
+const ASSETS = ['/','/index.html','/app.html','/style.css?v=22','/ascent.css?v=22','/modern.css?v=22','/core.js?v=22','/presentation.js?v=22','/workspace.js?v=22','/script.js?v=22','/auth.js?v=22','/plan.js?v=22','/account.js?v=22','/paid.js?v=22','/off.js?v=22','/diary.js?v=22','/onboarding.js?v=22','/vendor/zxing.min.js','/manifest.json'];
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache => Promise.allSettled(ASSETS.map(path => cache.add(path)))));
@@ -9,7 +9,7 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   const request=event.request, url=new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || !ASSETS.includes(url.pathname)) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || !ASSETS.some(a=>a===url.pathname+url.search||a.split('?')[0]===url.pathname)) return;
   event.respondWith((async () => {
     const cache=await caches.open(CACHE);
     try {
