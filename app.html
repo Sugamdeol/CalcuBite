@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CalcuBite | Food Analysis Assistant</title>
+    <title>CalcuBite | Meal Assistant</title>
     <meta name="description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
     <meta name="keywords" content="food analysis, nutrition, food scanner, ingredient analysis, health, diet">
-    <meta property="og:title" content="CalcuBite | Food Analysis Assistant">
+    <meta property="og:title" content="CalcuBite | Meal Assistant">
     <meta property="og:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://calcubite.vercel.app/app.html">
@@ -16,57 +16,35 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="CalcuBite | Food Analysis Assistant">
+    <meta name="twitter:title" content="CalcuBite | Meal Assistant">
     <meta name="twitter:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
     <meta name="twitter:image" content="https://calcubite.vercel.app/og-image.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#D7FE3F">
+    <meta name="theme-color" content="#14563f">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="CalcuBite">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=22">
-    <link rel="stylesheet" href="ascent.css?v=22">
-    <link rel="stylesheet" href="modern.css?v=22">
+    <link rel="stylesheet" href="flow.css?v=23">
 </head>
-<body class="ascent-app">
+<body class="app">
     <a class="skip-link" href="#workspace">Skip to workspace</a>
-    <aside class="workspace-rail" aria-label="Workspace navigation">
-        <a class="rail-brand" href="/?landing=1" aria-label="CalcuBite home"><img class="rail-logo" src="/6233209994745069536_120.jpg" alt="" aria-hidden="true"> CalcuBite</a>
-        <p class="rail-caption">YOUR NUTRITION WORKSPACE</p>
-        <nav class="rail-nav" aria-label="Nutrition tools">
-            <p class="eyebrow rail-section">EXPLORE</p>
-            <button class="rail-item active" data-workspace="scan" aria-current="page"><i class="fas fa-camera" aria-hidden="true"></i> Scan food <span>↗</span></button>
-            <button class="rail-item" data-workspace="search"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Food search</button>
-            <p class="eyebrow rail-section">YOUR DAY</p>
-            <button class="rail-item" data-workspace="diary"><i class="fas fa-book-open" aria-hidden="true"></i> Food diary</button>
-            <button class="rail-item" data-workspace="dashboard"><i class="fas fa-chart-line" aria-hidden="true"></i> Dashboard</button>
-            <button class="rail-item" data-workspace="profile"><i class="fas fa-sliders" aria-hidden="true"></i> Health profile</button>
-        </nav>
-        <div class="rail-note"><p class="eyebrow">ONE MEAL AT A TIME</p><strong>Small choices.<br>Better days.</strong><p>Get to know what fuels you.</p></div>
-        <div class="rail-bottom"><span class="rail-avatar" aria-hidden="true">CB</span><div><strong>Your workspace</strong><small>LOCAL DIARY</small></div></div>
-    </aside>
-    <!-- Landing Page (for unauthenticated users) -->
-        <div class="page-wrapper" id="app-container">
+    <nav class="dock" aria-label="Main">
+      <button data-workspace="scan"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>Scan</button>
+      <button data-workspace="search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6"/></svg>Search</button>
+      <button data-workspace="diary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Diary</button>
+      <button data-workspace="dashboard"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-7m8 7V4m8 16V9"/></svg>Dashboard</button>
+      <button data-workspace="profile"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg>Profile</button>
+    </nav>
+    <div class="page-wrapper" id="app-container">
         <!-- Header -->
         <header class="site-header">
             <div class="container">
-                <div class="logo-container">
-                    <div class="logo">
-                        <img src="/6233209994745069536_120.jpg" alt="CalcuBite Logo" width="40" height="40">
-                    </div>
-                    <div class="brand">
-                        <h1>CalcuBite</h1>
-                        <p class="tagline">Analyze what's really in your food</p>
-                    </div>
-                </div>
+                <a class="brand" href="/?landing=1">CalcuBite</a>
+                <button id="login-link">Log in</button>
                 <div class="user-menu">
-                    <button type="button" class="feature-badge" id="pass-badge">
-                        <i class="fas fa-bolt" aria-hidden="true"></i> <span>1 free scan · Rs 49/month</span>
-                    </button>
                     <div class="user-profile" id="user-profile">
                         <span id="user-avatar" aria-hidden="true">G</span>
                         <span id="user-name">User</span>
@@ -82,16 +60,12 @@
                     <svg viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>
                 </button>
             </div>
-            <div class="container" id="account-bar">
-                <button id="account-button">Log in</button>
-                <button hidden id="account-logout">Log out</button>
-            </div>
-        </header>
+            </header>
         <dialog id="account-dialog" aria-labelledby="account-title">
           <form method="dialog">
             <button type="button" data-close aria-label="Close account form">Close</button>
             <h2 id="account-title">Log in</h2>
-            <p>Login karo. Your pass stays with your account across browsers. Try 1 scan free, then Rs 49/month. Your diary stays on this device.</p>
+            <p>Pass account se juda rahega. Use it on any device. Your diary stays here.</p>
             <label>Email<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
             <label>Password · 8 characters minimum<input type="password" name="password" required minlength="8" maxlength="256" autocomplete="current-password"></label>
             <button type="submit">Log in</button>
@@ -101,81 +75,81 @@
             <button type="button" data-view="forgot">Forgot password?</button>
           </form>
         </dialog>
-        
+
         <!-- Main Content -->
         <main class="main-content" id="workspace">
             <div class="container">
-                
-                
-                <section class="workspace-heading"><div><p class="eyebrow" id="workspace-date">YOUR DAILY WORKSPACE</p><h2>Your daily nutrition</h2><p>Look up a food. Check your portion. Keep track of your day.</p></div><button class="secondary-button" data-workspace="report"><i class="fas fa-chart-line" aria-hidden="true"></i> Weekly report</button></section>
+
+
                 <!-- Today strip: daily calories & macros -->
                 <section class="today-strip" id="today-strip" aria-label="Today's nutrition"></section>
-                
+
                 <div class="content-grid">
                     <!-- Input Panel -->
                     <section class="input-panel" id="scan-workspace">
                         <div class="panel-content">
                             <div class="panel-header">
-                                <h2><i class="fas fa-camera"></i> Scan Food</h2>
+                                <h1 class="scan-title">What’s on your plate?</h1>
+                                <div class="viewfinder"><img src="plate.webp" alt=""><span></span></div>
+                                <h1 class="search-title">What did you eat?</h1>
                                 <div class="analysis-mode-toggle">
                                     <button id="labelMode" class="mode-button">
-                                        <i class="fas fa-tag"></i> Label Analysis
+                                        <i class="fas fa-tag"></i> Label
                                     </button>
                                     <button id="foodMode" class="mode-button active">
-                                        <i class="fas fa-utensils"></i> Food Analysis
+                                        <i class="fas fa-utensils"></i> Meal
                                     </button>
                                     <button id="gymMode" class="mode-button">
-                                        <i class="fas fa-dumbbell"></i> Gym Mode
+                                        <i class="fas fa-dumbbell"></i> Gym
                                     </button>
                                 </div>
                             </div>
 
+                            <p id="scan-plan">1 free scan, then sign up for Rs 49/month.</p>
                             <div class="input-actions">
                                 <button id="toggleCamera" class="primary-button">
-                                    <i class="fas fa-camera"></i>
-                                    <span>Turn On Camera</span>
+                                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>
+                                    <span>Open camera</span>
                                 </button>
-                                
+
                                 <button id="barcodeScanBtn" class="secondary-button">
                                     <i class="fas fa-barcode"></i>
                                     <span>Scan Barcode</span>
                                 </button>
-                                
+
                                 <label for="fileInput" class="secondary-button">
-                                    <i class="fas fa-upload"></i>
-                                    <span>Upload Image</span>
+                                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6"/></svg>
+                                    <span>Upload photo</span>
                                 </label>
                                 <input type="file" id="fileInput" accept="image/*" hidden>
                                 <label for="barcodeFileInput" class="secondary-button" data-tooltip="Decode a barcode from a photo">
                                     <i class="fas fa-barcode"></i>
-                                    <span>Barcode from Photo</span>
+                                    <span>Barcode photo</span>
                                 </label>
                                 <input type="file" id="barcodeFileInput" accept="image/*" hidden>
                             </div>
-                            
+
                             <!-- Text / voice food search -->
                             <div class="food-search-bar">
-                                <input type="text" id="foodSearchInput" aria-label="Type what you ate, for example 2 chapatis and dal" placeholder='Or type what you ate — e.g. "2 chapatis + dal"' autocomplete="off">
+                                <input type="text" id="foodSearchInput" aria-label="Type what you ate, for example 2 chapatis and dal" placeholder='e.g. 2 chapatis + dal' autocomplete="off">
                                 <button id="voiceSearchBtn" class="icon-btn" aria-label="Voice search"><svg viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M192 0C139 0 96 43 96 96V256c0 53 43 96 96 96s96-43 96-96V96c0-53-43-96-96-96zM64 216c0-13.3-10.7-24-24-24s-24 10.7-24 24v40c0 89.1 66.2 162.7 152 174.4V464H120c-13.3 0-24 10.7-24 24s10.7 24 24 24h72 72c13.3 0 24-10.7 24-24s-10.7-24-24-24H216V430.4c85.8-11.7 152-85.3 152-174.4V216c0-13.3-10.7-24-24-24s-24 10.7-24 24v40c0 70.7-57.3 128-128 128s-128-57.3-128-128V216z"/></svg></button>
                                 <button id="foodSearchBtn" class="primary-button"><i class="fas fa-magnifying-glass"></i> Analyze</button>
                             </div>
-                            
+
                             <!-- Try a sample: one tap runs a real analysis, no photo needed -->
-                            <style>.sample-chips{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0;font-size:.9rem}.sample-chip{border:2px solid #141414;background:#FFFDF6;border-radius:999px;padding:.35rem .8rem;font:inherit;cursor:pointer;box-shadow:2px 2px 0 0 #141414}.sample-chip:active{transform:translate(1px,1px);box-shadow:1px 1px 0 0 #141414}</style>
                             <div class="sample-chips" aria-label="Try a sample food">
-                                <span>Try one:</span>
+                                <span>Tap to analyse</span>
                                 <button type="button" class="sample-chip" data-query="2 chapatis + dal">2 chapatis + dal</button>
                                 <button type="button" class="sample-chip" data-query="masala dosa">Masala dosa</button>
                                 <button type="button" class="sample-chip" data-query="masala chai">Masala chai</button>
                             </div>
-                            <div class="scan-prompt"><div class="scan-frame" aria-hidden="true"><i class="fas fa-utensils"></i><span>+</span></div><p class="eyebrow">01 / SCAN · SNAP · SEARCH</p><h3>What's on your plate?</h3><p>Use your camera, upload a photo, or type your meal above.</p><small>Try 1 scan free. Then create an account and subscribe for Rs 49/month. Meal photo results are estimates. Barcode data comes from Open Food Facts.</small></div>
                             <div class="camera-container">
-                                <video id="video" autoplay playsinline></video>
-                                <canvas id="canvas"></canvas>
+                                <video id="video" autoplay muted playsinline></video>
+                                <canvas id="canvas" aria-label="Your meal photo"></canvas>
                                 <div id="barcode-hint" class="barcode-hint" style="display:none">
-                                    <i class="fas fa-barcode"></i> Point the camera at the barcode — hold steady
+                                    <i class="fas fa-barcode"></i> Point the camera at the barcode. Hold steady
                                 </div>
-                                
+
                                 <div id="cameraPermission" class="camera-permission">
                                     <i class="fas fa-camera"></i>
                                     <p>Please allow camera access to use this feature.</p>
@@ -183,7 +157,7 @@
                                         <i class="fas fa-video"></i> Enable Camera
                                     </button>
                                 </div>
-                                
+
                                 <div class="camera-controls">
                                     <button id="capture" class="action-button">
                                         <i class="fas fa-camera"></i> Take Photo
@@ -193,27 +167,27 @@
                                     </button>
                                 </div>
                             </div>
-                            
+
                             <div class="alert error" id="error"></div>
-                            
+
                             <div class="loading" id="loading" role="status" aria-live="polite">
                                 <button id="cancel-analysis" class="secondary-button" type="button">Cancel analysis</button>
-                                <div class="spinner"></div>
-                                <p>Estimating nutrition...</p>
+                                <ol class="progress"><li>Photo samajh rahe hain</li><li>Khana pehchana</li><li>Calories aur macros</li></ol>
+                                <p>Estimating nutrition…</p>
                             </div>
                         </div>
                     </section>
 
-                    <aside class="results-placeholder" id="results-placeholder"><p class="eyebrow">02 / YOUR FOOD, DECODED</p><h2>More than<br>a calorie count.</h2><p>See the whole picture. Calories, macros, ingredients and useful insights, together.</p><div class="empty-metrics"><div><strong>—</strong><span>ENERGY</span></div><div><strong>—</strong><span>YOUR MACROS</span></div></div><div class="empty-result-note"><span aria-hidden="true">↖</span><p><strong>Your next meal starts here.</strong><br>Analyze a food to see its breakdown.</p></div><span class="estimate-label">ESTIMATES · COMMUNITY BARCODE DATA</span></aside>
-                    <!-- Results Panel -->
                     <section class="results-panel" id="results">
                         <div class="panel-content">
                             <div class="panel-header">
-                                <h2><i class="fas fa-chart-line"></i> Analysis Results</h2>
+                                <h2>Your meal</h2>
+                                <div id="estimate"></div>
                                 <div class="results-actions">
                                     <button id="addToDiaryBtn" class="secondary-button" style="display:none">
-                                        <i class="fas fa-plus-circle"></i> Add to Diary
+                                        <i class="fas fa-plus-circle"></i> Add to diary
                                     </button>
+                                    <button id="again">Scan again</button>
                                     <button id="shareResultBtn" class="secondary-button">
                                         <i class="fas fa-share-nodes"></i> Share
                                     </button>
@@ -222,7 +196,7 @@
                                     </button>
                                 </div>
                             </div>
-                            
+
                             <div class="tabs">
                                 <button class="tab-button active" data-tab="overview">
                                     <i class="fas fa-home"></i> Overview
@@ -240,7 +214,7 @@
                                     <i class="fas fa-comment-dots"></i> Chat
                                 </button>
                             </div>
-                            
+
                             <!-- Overview Tab -->
                             <div class="tab-content active" id="overview-tab">
                                 <div class="results-section" id="healthScore">
@@ -251,74 +225,74 @@
                                     <div class="chart-container"><canvas id="foodProfileChart" aria-label="Web chart of available food profile scores" role="img"></canvas></div>
                                     <p id="food-profile-note" class="report-note"></p>
                                 </div>
-                                
+
                                 <div class="results-section">
-                                    <h3><i class="fas fa-chart-pie"></i> Nutrition Breakdown</h3>
+                                    <h3>Nutrition Breakdown</h3>
                                     <div id="nutritionBreakdown" class="nutrition-breakdown">
                                         <!-- Nutrition data will be inserted here -->
                                     </div>
                                 </div>
-                                
+
                                 <div class="results-section">
-                                    <h3><i class="fas fa-chart-radar"></i> Nutritional Profile</h3>
+                                    <h3>Nutritional Profile</h3>
                                     <div class="chart-container">
                                         <canvas id="nutritionChart" aria-label="Bar chart of nutrients in grams" role="img"></canvas>
                                     </div>
                                 </div>
-                                
+
                                 <div class="results-section" id="macronutrient-section">
-                                    <h3><i class="fas fa-chart-pie"></i> Macronutrient Ratio</h3>
+                                    <h3>Macronutrient Ratio</h3>
                                     <div class="chart-container">
                                         <canvas id="macronutrientChart" aria-label="Doughnut chart of calories from protein, carbs, and fat" role="img"></canvas>
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <!-- Ingredients Tab -->
                             <div class="tab-content" id="ingredients-tab">
                                 <div class="results-section">
-                                    <h3><i class="fas fa-flask"></i> Ingredients Analysis</h3>
+                                    <h3>Ingredients Analysis</h3>
                                     <div id="ingredients">
                                         <!-- Ingredients data will be inserted here -->
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <!-- Insights Tab -->
                             <div class="tab-content" id="insights-tab">
                                 <div class="results-section">
-                                    <h3><i class="fas fa-brain"></i> Food notes</h3>
+                                    <h3>Food notes</h3>
                                     <div id="insights">
                                         <!-- Insights will be inserted here -->
                                     </div>
                                 </div>
-                                
+
                                 <div class="results-section">
-                                    <h3><i class="fas fa-heartbeat"></i> Nutrition considerations</h3>
+                                    <h3>Nutrition considerations</h3>
                                     <div id="implications" class="implications-grid">
                                         <!-- Health implications will be inserted here -->
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <!-- Alternatives Tab -->
                             <div class="tab-content" id="alternatives-tab">
                                 <div class="results-section">
-                                    <h3><i class="fas fa-leaf"></i> Alternative options</h3>
+                                    <h3>Alternative options</h3>
                                     <div id="alternatives" class="alternatives-grid">
                                         <!-- Alternatives will be inserted here -->
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <!-- Chat Tab -->
                             <div class="tab-content" id="chat-tab">
                                 <div id="ai-assistant-container" class="ai-assistant">
                                     <div class="assistant-header">
-                                        <h3><i class="fas fa-comment-dots"></i> Food questions</h3>
+                                        <h3>Food questions</h3>
                                         <span class="status-badge">Rs 49/month</span>
                                     </div>
-                                    
+
                                     <div id="ai-chat-container" class="chat-messages">
                                         <div class="chat-message ai-message">
                                             <div class="chat-avatar">
@@ -329,9 +303,9 @@
                                             </div>
                                         </div>
                                     </div>
-                                    
+
                                     <div class="chat-input-container">
-                                        <input type="text" id="ai-question-input" aria-label="Ask about food ingredients or nutrition" placeholder="Ask about ingredients or nutrition...">
+                                        <input type="text" id="ai-question-input" aria-label="Ask about food ingredients or nutrition" placeholder="Ask about ingredients or nutrition…">
                                         <button id="ai-submit-button" aria-label="Send question">
                                             <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480V396.4c0-4 1.5-7.8 4.2-10.7L331.8 202.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8 17.7 316.6C7.1 311.3 .3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4z"/></svg>
                                         </button>
@@ -353,29 +327,29 @@
             </div>
         </footer>
     </div>
-    
+
     <!-- Profile Modal -->
     <div id="profile-modal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2><i class="fas fa-user"></i> User Profile</h2>
+                <h2>Profile</h2>
                 <button type="button" class="close-modal" aria-label="Close dialog">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="profile-content">
-                    <div class="profile-avatar">
-                        <img id="profile-avatar-img" src="https://ui-avatars.com/api/?name=User&background=random" alt="User">
-                        <button id="change-avatar" class="avatar-change">
-                            <i class="fas fa-camera"></i>
-                        </button>
+                    <div id="account-bar">
+                        <button id="account-button">Log in</button>
+                        <button hidden id="account-logout">Log out</button>
                     </div>
+                    <button type="button" id="pass-badge"><span>Pass options</span></button>
+                    <p id="pass-date"></p><button id="guide">Quick setup</button>
                     <form id="profile-form">
                         <div class="form-group">
                             <label for="profile-name">Full Name</label>
                             <input type="text" id="profile-name" placeholder="Your name">
                         </div>
 
-                        <h3 class="health-section-title"><i class="fas fa-heartbeat"></i> Your Health Profile</h3>
+                        <h3 class="health-section-title">Your targets</h3>
                         <p class="health-hint">Personalizes your scan results and advice. Saved on your device.</p>
 
                         <div class="form-row">
@@ -408,7 +382,7 @@
                         <div class="form-group">
                             <label for="health-activity">Activity Level</label>
                             <select id="health-activity">
-                                <option value="">Select...</option>
+                                <option value="">Select…</option>
                                 <option value="sedentary">Sedentary (little exercise)</option>
                                 <option value="light">Light (1-3 days/week)</option>
                                 <option value="moderate">Moderate (3-5 days/week)</option>
@@ -419,7 +393,7 @@
                         <div class="form-group">
                             <label for="health-goal">Primary Goal</label>
                             <select id="health-goal">
-                                <option value="">Select...</option>
+                                <option value="">Select…</option>
                                 <option value="lose-weight">Lose weight</option>
                                 <option value="gain-muscle">Gain muscle</option>
                                 <option value="maintain">Maintain weight</option>
@@ -435,13 +409,13 @@
 
                         <div class="form-group">
                             <label for="health-conditions">Health Conditions (optional)</label>
-                            <textarea id="health-conditions" rows="2" placeholder="e.g. type 2 diabetes, high blood pressure..."></textarea>
+                            <textarea id="health-conditions" rows="2" placeholder="e.g. type 2 diabetes, high blood pressure…"></textarea>
                         </div>
 
                         <button type="submit" class="primary-button"><i class="fas fa-save"></i> Save Profile</button>
-                        <button type="button" id="get-health-advice" class="secondary-button"><i class="fas fa-lightbulb"></i> Get Personalized Health Advice</button>
+                        <button type="button" id="get-health-advice" class="secondary-button"><i class="fas fa-lightbulb"></i> Get health advice</button>
                     </form>
-                    
+
                 </div>
             </div>
         </div>
@@ -451,31 +425,31 @@
     <div id="advice-modal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2><i class="fas fa-lightbulb"></i> Personalized Health Advice</h2>
+                <h2>Personalized Health Advice</h2>
                 <button type="button" class="close-modal" aria-label="Close dialog">&times;</button>
             </div>
             <div class="modal-body">
                 <div id="advice-content" class="advice-content">
-                    <p>Fill in your health profile, then click "Get Personalized Health Advice".</p>
+                    <p>Fill in your health profile, then tap “Get health advice”.</p>
                 </div>
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="core.js?v=22"></script>
-    <script src="presentation.js?v=22"></script>
-    <script src="auth.js?v=22"></script>
-    <script src="plan.js?v=22"></script>
-    <script src="account.js?v=22"></script>
-    <script src="paid.js?v=22"></script>
-    <script src="script.js?v=22"></script>
+    <script src="core.js?v=23"></script>
+    <script src="presentation.js?v=23"></script>
+    <script src="auth.js?v=23"></script>
+    <script src="plan.js?v=23"></script>
+    <script src="account.js?v=23"></script>
+    <script src="paid.js?v=23"></script>
+    <script src="script.js?v=23"></script>
     <script src="vendor/zxing.min.js" defer></script>
-    <script src="off.js?v=22"></script>
-    <script src="diary.js?v=22"></script>
-    <script src="viral.js?v=22"></script>
-    <script src="onboarding.js?v=22"></script>
-    <script src="workspace.js?v=22"></script>
+    <script src="off.js?v=23"></script>
+    <script src="diary.js?v=23"></script>
+    <script src="viral.js?v=23"></script>
+    <script src="onboarding.js?v=23"></script>
+    <script src="workspace.js?v=23"></script>
     <script>
     // Sample chips + ?demo= deep link + X share wiring (launch/p0-fixes).
     (function () {

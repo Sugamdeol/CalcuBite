@@ -63,7 +63,7 @@
           <li><i class="fas fa-mobile-screen"></i> <strong>Installable</strong> — add to your home screen for the full app feel</li>
           <li><i class="fas fa-wifi"></i> <strong>Works offline</strong> — the app itself loads without internet</li>
         </ul>
-        <p class="onb-go">Scan your first food now</p>`
+        <p class="onb-go">You can adjust your targets in Profile.</p>`
     }
   ];
 
@@ -72,7 +72,7 @@
     overlay.id = 'onboarding-overlay';
     overlay.innerHTML = `
       <div class="onb-card">
-        <button class="onb-skip" id="onb-skip">Skip</button>
+        <button class="onb-skip" id="onb-skip">Close</button>
         <div class="onb-icon-wrap"><div class="onb-icon"><i class="fas" id="onb-icon"></i></div></div>
         <h2 id="onb-title"></h2>
         <div class="onb-body" id="onb-body"></div>
@@ -101,9 +101,9 @@
       dotsEl.innerHTML = STEPS.map((_, i) => `<span class="onb-dot ${i === step ? 'active' : ''}"></span>`).join('');
       backBtn.style.display = step === 0 ? 'none' : 'inline-flex';
       nextBtn.innerHTML = step === STEPS.length - 1
-        ? '<i class="fas fa-camera"></i> Start Scanning'
+        ? '<i class="fas fa-camera"></i> Done'
         : 'Next <i class="fas fa-arrow-right"></i>';
-      skipBtn.style.display = step === STEPS.length - 1 ? 'none' : 'block';
+      skipBtn.style.display = 'block';
     }
 
     function collectProfile() {
@@ -122,17 +122,17 @@
       if (goal) health.goal = goal;
       if (diet) health.dietary = diet; // must match auth.js / script.js key
       if (Object.keys(health).length) {
-        try { window.auth.updateProfile({ health }); } catch (e) { /* non-critical */ }
+        try { window.auth.updateProfile({ health: { ...window.auth.getHealth(), ...health } }); } catch (e) { /* non-critical */ }
       }
     }
 
     function finish() {
       collectProfile();
       localStorage.setItem(FLAG, '1');
-      overlay.classList.add('closing');
-      setTimeout(() => overlay.remove(), 350);
+      overlay.remove();
+      document.getElementById('profile-link').click();
       if (window.diary) window.diary.renderTodayStrip(); // refresh targets with new profile
-      if (window.cbToast) window.cbToast('Welcome to CalcuBite!');
+
     }
 
     nextBtn.addEventListener('click', () => {
@@ -142,25 +142,15 @@
       render();
     });
     backBtn.addEventListener('click', () => { if (step > 0) { step--; render(); } });
-    skipBtn.addEventListener('click', finish);
+    skipBtn.addEventListener('click', () => overlay.remove());
 
     render();
     return overlay;
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    if (localStorage.getItem(FLAG)) return;
-    // Demo deep link (?demo=dal/dosa/chai): no overlay at all.
-    if (new URLSearchParams(location.search).get('demo')) return;
-    // Defer until the first result lands (or 60 s, whichever first),
-    // so a first-time visitor gets value before a form.
-    const started = Date.now();
-    const tick = () => {
-      if (document.getElementById('results')?.style.display === 'block' || Date.now() - started > 60000) { buildOverlay(); return; }
-      setTimeout(tick, 2000);
-    };
-    setTimeout(tick, 400);
-  });
+  document.getElementById('guide').onclick = () => {
+    if (!document.getElementById('onboarding-overlay')) buildOverlay();
+  };
 
   window.onboarding = { reset: () => localStorage.removeItem(FLAG) };
 })();

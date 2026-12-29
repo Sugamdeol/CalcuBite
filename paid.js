@@ -43,42 +43,23 @@
     sheet.id='cb-checkout';
     sheet.setAttribute('aria-labelledby','pass-title');
     sheet.innerHTML=`
-      <style>
-        #cb-checkout{box-sizing:border-box;margin:auto;position:fixed;inset:0;width:min(92vw,420px);max-height:92dvh;overflow:auto;padding:clamp(20px,6vw,30px);border:2px solid var(--border-color,#171717);border-radius:2px;background:var(--bg-secondary,#fffdf6);color:var(--text-primary,#171717);text-align:left;font:16px/1.55 system-ui,sans-serif;box-shadow:6px 6px 0 var(--border-color,#171717)}
-        #cb-checkout::backdrop{background:#171717aa}
-        #cb-checkout h2{color:inherit;font-size:30px;line-height:1.1;margin:0 0 8px;letter-spacing:-.04em}
-        #cb-checkout p{margin:12px 0;color:var(--text-secondary,#34332f)}
-        #cb-checkout>strong:first-of-type{display:block;color:var(--text-primary,#171717);font-size:30px;line-height:1.2;margin:12px 0}
-        #cb-checkout button,#cb-checkout a{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;box-sizing:border-box;border:2px solid var(--border-color,#171717);border-radius:2px;color:var(--text-primary,#171717);background:var(--bg-primary,#fff8e8);font:700 15px system-ui,sans-serif;padding:12px 16px;margin-top:12px;cursor:pointer;text-align:center;text-decoration:none}
-        #cb-checkout a{background:var(--ascent-lime,#d7fe3f);color:#171717}
-        #cb-checkout .razor{margin-top:10px}
-        #cb-checkout button:focus-visible,#cb-checkout a:focus-visible{outline:3px solid var(--primary-dark,#8b225f);outline-offset:3px}
-        #cb-checkout [hidden]{display:none}
-        #cb-checkout .links{display:grid;gap:8px;margin:16px 0}
-        #cb-checkout img{width:min(220px,100%);display:block;margin:4px auto 8px;border:1px solid #d9dfd9;border-radius:10px;background:white}
-        #cb-checkout .timer{display:block;background:var(--bg-primary,#fff8e8);border:1px solid var(--border-color,#171717);padding:10px 12px;font-size:15px;color:var(--text-primary,#171717);font-variant-numeric:tabular-nums}
-        #cb-checkout [role=status]{font-size:14px;color:var(--text-secondary,#34332f)}
-        #cb-checkout small{display:block;overflow-wrap:anywhere;margin-top:14px;color:var(--text-tertiary,#66645f);font-size:13px}#cb-checkout .signed-in{font-weight:700;overflow-wrap:anywhere}
-        @media(max-width:420px){#cb-checkout{padding:20px}#cb-checkout h2{font-size:27px}}
-        @media(prefers-reduced-motion:reduce){#cb-checkout *,#cb-checkout *::before,#cb-checkout *::after{scroll-behavior:auto;animation:none!important;transition:none!important}}
-      </style>
       <h2 id="pass-title">${renewFrom||current?.expired?'Renew your subscription':'Monthly subscription'}</h2>
       <strong>${config.PLAN_LABEL}</strong>
-      <p>${details} Renew manually every ${config.PASS_DAYS} days. Log in on any device to use your pass.</p><p class="signed-in"></p>
-      <div class="links"></div><strong class="timer"></strong>
+      <p>Meal scans, nutrition estimates and weekly reports.</p><p>${details} Renew manually every ${config.PASS_DAYS} days. Log in on any device to use your pass.</p><p class="signed-in"></p>
+      <strong class="timer"></strong><div class="links"></div>
       <p role="status">Preparing your ZapUPI QR…</p>
       <button class="razor">Pay with Razorpay instead</button>
       <button class="retry" hidden>Try again</button>
-      <button class="close">Close</button><small></small>`;
+      <button class="close">Close</button><small>Payment stuck or paid twice? Send your screenshot to <a href="mailto:bytebuildrz@gmail.com">bytebuildrz@gmail.com</a>. Duplicate charges are refunded after checking.</small>`;
     document.body.append(sheet);
     const el=s=>sheet.querySelector(s);
-    el('.signed-in').textContent='Signed in as '+account.email();el('small').textContent='Paid twice or payment stuck? Email bytebuildrz@gmail.com with your payment screenshot. Duplicate charges are refunded after checking.';
+    el('.signed-in').textContent='Signed in as '+account.email();
     let order=returnId, expires, checking=false, gateway='zapupi', success=false;
     const message=el('[role=status]'), links=el('.links'), retry=el('.retry'), razor=el('.razor');
     function tick(){
       if(!expires) return;
       const left=Math.max(0,Math.ceil((expires-Date.now())/1000));
-      el('.timer').textContent=left?'Checkout time left '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Checkout expired';
+      el('.timer').textContent=left?(gateway==='zapupi'?'ZapUPI · ':'Checkout · ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' left':'Checkout expired';
       if(!left){
         links.replaceChildren();
         razor.hidden=true;
@@ -127,6 +108,11 @@
         if(!sheet.open)return;
         if(data.creating){setTimeout(()=>sheet.open && start(g),1500);return;}
         if(data.loginRequired){message.textContent='Session expired. Close checkout and log in again.';return;}
+        if(data.setupPending){
+          message.textContent=(g==='zapupi'?'ZapUPI':'Razorpay')+' setup pending. No payment started.';
+          retry.hidden=false;
+          return;
+        }
         if(!res.ok)throw Error();
         if(data.account&&data.paid){success=true;sheet.close();return;}
         order=data.order_id;
@@ -137,7 +123,7 @@
           img.alt='ZapUPI payment QR';
           img.src=data.payment_image_url;
           const note=document.createElement('p');
-          note.textContent=data.note;
+          note.textContent=data.note || 'Scan this ZapUPI QR with your UPI app.';
           links.append(img,note);
         }
         if(data.short_url || data.payment_url){

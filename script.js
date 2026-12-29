@@ -49,7 +49,12 @@ async function verifyFreeScan(sitekey) {
   });
   const dialog=document.createElement('dialog');
   const box=document.createElement('div');
-  dialog.append(box);
+  dialog.setAttribute('aria-label','Verify your scan');
+  const close = document.createElement('button');
+  close.className = 'close';
+  close.textContent = 'Close';
+  close.onclick = () => dialog.dispatchEvent(new Event('cancel'));
+  dialog.append(close,box);
   document.body.append(dialog);
   dialog.showModal();
   let widget;
@@ -223,6 +228,9 @@ tabButtons.forEach(button => {
 
 // Camera initialization
 async function initCamera() {
+  // Clear a previous upload before a new camera request, including denied requests.
+  canvas.style.display = retakeBtn.style.display = captureBtn.style.display = 'none';
+  cameraPermissionDiv.style.display = errorDiv.style.display = 'none';
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable. Upload a photo instead.');
     stream = await navigator.mediaDevices.getUserMedia({
@@ -245,7 +253,7 @@ async function initCamera() {
   } catch (err) {
     isCameraOn = false;
     stream = null;
-    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Turn On Camera</span>';
+    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Open camera</span>';
     captureBtn.style.display = 'none';
     if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
       cameraPermissionDiv.style.display = 'block';
@@ -253,7 +261,7 @@ async function initCamera() {
       errorDiv.textContent = 'Camera access was denied. Please enable camera permissions to use this feature.';
     } else {
       errorDiv.style.display = 'block';
-      errorDiv.textContent = 'Error accessing camera: ' + err.message;
+      errorDiv.textContent = 'Camera unavailable. Upload a photo or use Search to describe your meal.';
     }
     video.style.display = 'none';
     return false;
@@ -273,7 +281,7 @@ toggleCameraBtn.addEventListener('click', async () => {
     video.srcObject = null;
     cameraContainer.style.display = 'none';
     isCameraOn = false;
-    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Turn On Camera</span>';
+    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Open camera</span>';
   }
 });
 
@@ -342,7 +350,7 @@ fileInput.addEventListener('change', async e => {
           stream.getTracks().forEach(track => track.stop());
         }
         isCameraOn = false;
-        toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Turn On Camera</span>';
+        toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Open camera</span>';
       }
       
       cameraContainer.style.display = 'block';
@@ -364,6 +372,10 @@ fileInput.addEventListener('change', async e => {
           loadingDiv.style.display = 'block';
           await analyzeImage(base64Image);
         } catch (err) {
+          if (err.name === 'AbortError') {
+            cameraContainer.style.display = 'none';
+            return;
+          }
           errorDiv.style.display = 'block';
           errorDiv.textContent = friendlyAiError(err);
           loadingDiv.style.display = 'none';
@@ -1022,9 +1034,14 @@ function displayResults(data) {
     });
   }
 
+  window.dispatchEvent(new CustomEvent('cb-result', { detail: original }));
   // First result landed: record a streak day and offer install (once).
   if (window.cbViral && window.cbViral.recordScanDay) window.cbViral.recordScanDay();
   if (typeof showInstallBanner === 'function') showInstallBanner();
+}
+
+function chartToken(name) {
+  return getComputedStyle(document.body).getPropertyValue('--' + name).trim();
 }
 
 function createNutritionChart(data) {
@@ -1040,8 +1057,8 @@ function createNutritionChart(data) {
   const ink = getComputedStyle(document.body).getPropertyValue('--text-primary').trim();
   chartInstance = new Chart(chartEl.getContext('2d'), {
     type:'bar',
-    data:{ labels:entries.map(([key]) => key[0].toUpperCase()+key.slice(1)), datasets:[{label:'Grams',data:entries.map(([,value])=>value),backgroundColor:['#E854B6','#CBB7FF','#D7FE3F','#CBB7FF'],borderColor:'#171717',borderWidth:2}] },
-    options:{ responsive:true, maintainAspectRatio:false, animation:matchMedia('(prefers-reduced-motion: reduce)').matches ? false : {duration:200}, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:ink},grid:{display:false}},y:{beginAtZero:true,ticks:{color:ink},title:{display:true,text:'Grams',color:ink}}} }
+    data:{ labels:entries.map(([key]) => key[0].toUpperCase()+key.slice(1)), datasets:[{label:'Grams',data:entries.map(([,value])=>value),backgroundColor:chartToken('accent'),borderColor:ink,borderWidth:2}] },
+    options:{ responsive:true, maintainAspectRatio:false, animation:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:ink},grid:{display:false}},y:{beginAtZero:true,ticks:{color:ink},title:{display:true,text:'Grams',color:ink}}} }
   });
 }
 
@@ -1063,11 +1080,11 @@ function createFoodProfileChart(data) {
   if (typeof Chart === 'undefined') { section.style.display='block'; canvas.style.display='none'; return; }
   canvas.style.display='block'; section.style.display='block';
   const ink = getComputedStyle(document.body).getPropertyValue('--text-primary').trim();
-  const color = score === null ? '#888888' : score >= 7 ? '#18743B' : score >= 4 ? '#B17A17' : '#BA2828';
+  const color = chartToken('accent');
   window.cbFoodProfileChartInstance = new Chart(canvas.getContext('2d'), {
     type:'radar',
     data:{labels,datasets:[{label:'Available profile values',data:values,borderColor:color,backgroundColor:color+'20',pointBackgroundColor:color,pointRadius:5,borderWidth:2,spanGaps:false,fill:false}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:matchMedia('(prefers-reduced-motion: reduce)').matches ? false : {duration:200},plugins:{legend:{display:false}},scales:{r:{min:0,max:10,ticks:{stepSize:2,color:ink,backdropColor:'transparent'},pointLabels:{color:ink,font:{size:12}},grid:{color:ink+'30'},angleLines:{color:ink+'30'}}}}
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:10,ticks:{stepSize:2,color:ink,backdropColor:'transparent'},pointLabels:{color:ink,font:{size:12}},grid:{color:ink+'30'},angleLines:{color:ink+'30'}}}}
   });
 }
 
@@ -1099,16 +1116,16 @@ function createMacronutrientChart(data) {
       datasets: [{
         data: [macroRatio.protein, macroRatio.carbs, macroRatio.fat],
         backgroundColor: [
-          '#E854B6', '#CBB7FF', '#D7FE3F'
+          chartToken('accent'), chartToken('ink'), chartToken('line')
         ],
         borderColor: [
-          '#171717', '#171717', '#171717'
+          chartToken('paper'), chartToken('paper'), chartToken('paper')
         ],
         borderWidth: 1
       }]
     },
     options: {
-      responsive: true,
+      animation: false, responsive: true,
       maintainAspectRatio: false,
       plugins: {
         legend: {
@@ -1530,7 +1547,7 @@ function updateDashboardUI() {
         goalCard.innerHTML = `
           <div class="goal-header">
             <h4><i class="fas fa-${goalIcon}"></i> ${goal.goal_type}</h4>
-            <button class="delete-goal" data-id="${goal.id}">
+            <button class="delete-goal" aria-label="Remove goal" data-id="${goal.id}">
               <i class="fas fa-times"></i>
             </button>
           </div>
@@ -1752,7 +1769,7 @@ function toggleTheme() {
 // Create scan history chart
 function createScanHistoryChart() {
   const chartCanvas = document.getElementById('scan-history-chart');
-  if (!chartCanvas) return;
+  if (!chartCanvas || typeof Chart === 'undefined') return;
   
   // Check if chart instance exists and destroy it
   if (window.scanHistoryChart) {
@@ -1802,15 +1819,15 @@ function createScanHistoryChart() {
           datasets: [{
             label: 'Scans',
             data: data,
-            backgroundColor: 'rgba(79, 70, 229, 0.2)',
-            borderColor: 'rgba(79, 70, 229, 1)',
+            backgroundColor: chartToken('wash'),
+            borderColor: chartToken('accent'),
             tension: 0.4,
             fill: true,
-            pointBackgroundColor: 'rgba(79, 70, 229, 1)',
+            pointBackgroundColor: chartToken('accent'),
           }]
         },
         options: {
-          responsive: true,
+          animation: false, responsive: true,
           maintainAspectRatio: false,
           plugins: {
             legend: {

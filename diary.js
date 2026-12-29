@@ -221,7 +221,8 @@
         const scale = e.calories > 0 ? calories / e.calories : 1;
         addEntry({ ...e, name: name || e.name, calories, meal, protein:e.protein*scale, carbs:e.carbs*scale, fat:e.fat*scale });
         modal.style.display = 'none';
-        if (window.cbToast) window.cbToast(`Added to ${MEAL_LABELS[meal]} ✓`);
+        openDiaryModal(0);
+
       });
     }
     modal._pendingEntry = entry;
@@ -294,7 +295,7 @@
         <button class="secondary-button today-diary-btn" id="openDiaryBtn"><i class="fas fa-book-open"></i> Diary</button>
       </div>`;
     const openBtn = host.querySelector('#openDiaryBtn');
-    if (openBtn) openBtn.addEventListener('click', () => openDiaryModal(0));
+    if (openBtn) openBtn.addEventListener('click', () => document.querySelector('[data-workspace=diary]').click());
   }
 
   // ---------------- Full diary modal ----------------
@@ -312,9 +313,9 @@
           </div>
           <div class="modal-body">
             <div class="diary-nav">
-              <button id="diary-prev" class="icon-btn" aria-label="Previous day"><i class="fas fa-chevron-left"></i></button>
+              <button id="diary-prev" class="icon-btn" aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
               <strong id="diary-date-label"></strong>
-              <button id="diary-next" class="icon-btn" aria-label="Next day"><i class="fas fa-chevron-right"></i></button>
+              <button id="diary-next" class="icon-btn" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
             </div>
             <div id="diary-summary" class="diary-summary"></div>
             <div id="diary-meals"></div>
@@ -331,6 +332,27 @@
     modal.style.display = 'block';
   }
 
+  function summary(values) {
+    const targets = computeTargets();
+    const value = n => n == null ? '—' : Math.round(n);
+    const percent = Math.min(100, Math.max(0, (values.calories || 0)*100/targets.calories));
+    return `<div class="summary">
+      <div class="ring">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="46"/>
+          <circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-percent}"/>
+        </svg>
+        <strong class="amount">${value(values.calories)}</strong>kcal
+        <small>of ${targets.calories}</small>
+      </div>
+      <div>${['protein','carbs','fat'].map(key => `<div class="nutrient">
+        <span>${key}</span><b>${value(values[key])} g</b>
+        <progress aria-label="${key} in grams" value="${values[key] || 0}" max="${targets[key]}"></progress>
+        <small>of ${targets[key]} g</small>
+      </div>`).join('')}</div>
+    </div><small>${targets.basedOnProfile?'Personal':'Default'} daily targets · Edit in Profile</small>`;
+  }
+
   function renderDiaryModal() {
     const modal = document.getElementById('diary-modal');
     if (!modal) return;
@@ -342,13 +364,8 @@
     modal.querySelector('#diary-date-label').textContent = label;
     modal.querySelector('#diary-next').style.visibility = offset >= 0 ? 'hidden' : 'visible';
 
-    const targets = computeTargets();
     const t = dayTotals(dateStr);
-    modal.querySelector('#diary-summary').innerHTML = `
-      <div class="diary-sum-card"><small>Calories</small><strong>${Math.round(t.calories)} / ${targets.calories}</strong></div>
-      <div class="diary-sum-card"><small>Protein</small><strong>${Math.round(t.protein)} / ${targets.protein}g</strong></div>
-      <div class="diary-sum-card"><small>Carbs</small><strong>${Math.round(t.carbs)} / ${targets.carbs}g</strong></div>
-      <div class="diary-sum-card"><small>Fat</small><strong>${Math.round(t.fat)} / ${targets.fat}g</strong></div>`;
+    modal.querySelector('#diary-summary').innerHTML = summary(t);
 
     const day = diary.days[dateStr];
     const mealsHtml = MEALS.map(m => {
@@ -367,12 +384,13 @@
                   <strong>${escapeHtml(e.name)}</strong>
                   <small>${Math.round(e.calories || 0)} kcal · P ${Math.round(e.protein || 0)}g · C ${Math.round(e.carbs || 0)}g · F ${Math.round(e.fat || 0)}g${e.serving ? ' · ' + escapeHtml(e.serving) : ''}</small>
                 </div>
-                <button class="icon-btn diary-del" data-id="${e.id}" aria-label="Remove"><i class="fas fa-trash"></i></button>
+                <button class="icon-btn diary-del" data-id="${e.id}" aria-label="Remove">Remove</button>
               </div>`).join('')}
         </div>`;
     }).join('');
     const mealsHost = modal.querySelector('#diary-meals');
-    mealsHost.innerHTML = mealsHtml;
+    mealsHost.innerHTML = t.count ? mealsHtml :
+      '<h3>No meals logged</h3>' + (offset === 0 ? '<p>Scan your first meal to start tracking today.</p><button data-new-scan class="primary-button">Scan a meal</button>' : '<p>Choose another day to see your meals.</p>');
     mealsHost.querySelectorAll('.diary-del').forEach(btn => {
       btn.addEventListener('click', () => { removeEntry(dateStr, btn.dataset.id); renderDiaryModal(); });
     });
@@ -390,9 +408,9 @@
     section.className = 'dashboard-section diary-dashboard-section';
     section.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
-        <h3>Your weekly report</h3>
+        <h3>This week</h3>
         <div style="display:flex;gap:.5rem">
-          <button id="weekly-report-btn" class="secondary-button"><i class="fas fa-robot"></i> Weekly Report</button>
+          <button id="weekly-report-btn" class="secondary-button"><i class="fas fa-robot"></i> Weekly report</button>
           <button id="open-full-diary" class="secondary-button"><i class="fas fa-calendar-alt"></i> Open Diary</button>
         </div>
       </div>
@@ -404,7 +422,7 @@
     if (goalsSection && goalsSection.nextSibling) goalsSection.parentNode.insertBefore(section, goalsSection.nextSibling);
     else dashboardModal.querySelector('.dashboard-content').appendChild(section);
 
-    section.querySelector('#open-full-diary').addEventListener('click', () => openDiaryModal(0));
+    section.querySelector('#open-full-diary').addEventListener('click', () => document.querySelector('[data-workspace=diary]').click());
     section.querySelector('#weekly-report-btn').addEventListener('click', generateWeeklyReport);
     window.cbPresentation?.renderWeekSummary(last7Days(),computeTargets());
     renderWeekChart(dashboardModal);
@@ -432,14 +450,14 @@
         datasets: [{
           label: 'Calories eaten',
           data: days.map(d => d.totals.count ? Math.round(d.totals.calories) : null),
-          backgroundColor: '#CBB7FF',
-          borderColor: '#141414',
+          backgroundColor: chartToken('accent'),
+          borderColor: chartToken('accent'),
           borderWidth: 2
         }, {
           label: 'Target',
           data: days.map(() => targets.calories),
           type: 'line',
-          borderColor: '#E854B6',
+          borderColor: chartToken('ink'),
           borderDash: [6, 4],
           pointRadius: 0,
           fill: false
@@ -447,7 +465,7 @@
       },
       options: {
         responsive: true, maintainAspectRatio: false,
-        animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration:200 },
+        animation: false,
         scales: { x:{ticks:{color:getComputedStyle(document.body).getPropertyValue('--text-secondary')},grid:{display:false}}, y: { beginAtZero: true, ticks:{color:getComputedStyle(document.body).getPropertyValue('--text-secondary')} } },
         plugins: { legend: { display: true,labels:{color:getComputedStyle(document.body).getPropertyValue('--text-secondary'),usePointStyle:true,padding:20} } }
       }
@@ -483,7 +501,7 @@
     } catch (e) {
       out.innerHTML = `<p>The service is busy right now. Please try again in a minute.</p>`;
     }
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-robot"></i> Weekly Report'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-robot"></i> Weekly report'; }
   }
 
   // ---------------- Share result card ----------------
@@ -628,6 +646,6 @@
     addEntry, removeEntry, openDiaryModal, renderTodayStrip,
     enhanceDashboard, updateAddButton, openMealPicker,
     computeTargets, dayTotals, todayKey, shareResultCard,
-    last7Days
+    last7Days, summary, entryFromCurrentAnalysis
   };
 })();
