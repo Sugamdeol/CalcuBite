@@ -53,3 +53,16 @@ Mode: cook
 Grind: yes
 ## Pre-flight
 Astra builds eight owner asks and three product checks. Luna polishes before judge.
+
+## Round 2 (29 Dec 2026, owner: "It can be much more better bro")
+- [x] R2-1 Owner — hard critique top10 vs BetterCal/HealthifyMe/MyFitnessPal public UX patterns, .100x/round2-critique.md
+- [x] R2-2 Owner — bolder landing hero, real food photo, delight, no empty cream waste
+- [x] R2-3 Owner — scan/result micro-interactions, item cards not bare rows, transitions
+- [x] R2-4 Owner — honest Rs49/month value framing, no fake deadline/strikethrough/unlimited
+- [x] R2-5 Owner — onboarding targets, diary streaks/weekly insight, better empty states
+- [x] R2-6 Owner — a11y 44px/contrast/reduced-motion, 390+360 light+dark screenshots round2-*
+- [x] R2-7 Product — tests 51/51, backend/auth/payment/scan chain untouched, cache >v23
+- [x] R2-8 Product — push main, live calcubite.vercel.app new UI, /admin 404, /bosshere gated
+Judge focus round2: Could a stranger use this today with nobody to help? Does it feel delightful vs plain? Any fake claim?
+
+Round2 evidence: critique .100x/round2-critique.md, 52 shots round2-*, tests 51/51, judge round6 green, push c8476cb, live v24 Your plate, /admin 404, /bosshere gated password.

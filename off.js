@@ -306,7 +306,7 @@ function renderProductBanner(meta) {
         <span class="badge badge-verified">${meta.source === 'off' ? 'Open Food Facts · community data · per 100 g' : 'Estimate · check the portion and label'}</span>
         ${meta.nutriscore ? `<span class="badge badge-nutri ${nsClass}">Nutri-Score ${meta.nutriscore}</span>` : ''}
         ${meta.nova ? `<span class="badge badge-nova">NOVA ${meta.nova}</span>` : ''}
-        ${meta.barcode ? `<span class="badge badge-barcode"><i class="fas fa-barcode"></i> ${meta.barcode}</span>` : ''}
+        ${meta.barcode ? `<span class="badge badge-barcode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M15 5v14M17 5v14M21 5v14"/></svg> ${meta.barcode}</span>` : ''}
       </div>
     </div>`;
 }
@@ -350,7 +350,7 @@ async function startBarcodeScan() {
   if (!stream) return; // camera permission denied — initCamera showed the message
 
   barcodeActive = true;
-  if (btn) { btn.classList.add('scanning'); btn.innerHTML = '<i class="fas fa-stop"></i><span>Stop Barcode Scan</span>'; }
+  if (btn) { btn.classList.add('scanning'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg><span>Stop Barcode Scan</span>'; }
   const hint = document.getElementById('barcode-hint');
   if (hint) hint.style.display = 'block';
   errorDiv.style.display = 'none';
@@ -379,7 +379,7 @@ function stopBarcodeScan() {
   try { if (barcodeControls) barcodeControls.stop(); } catch (e) { /* already stopped */ }
   barcodeControls = null;
   const btn = document.getElementById('barcodeScanBtn');
-  if (btn) { btn.classList.remove('scanning'); btn.innerHTML = '<i class="fas fa-barcode"></i><span>Scan Barcode</span>'; }
+  if (btn) { btn.classList.remove('scanning'); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M15 5v14M17 5v14M21 5v14"/></svg><span>Scan barcode</span>'; }
   const hint = document.getElementById('barcode-hint');
   if (hint) hint.style.display = 'none';
 }
@@ -476,7 +476,7 @@ function showProductPicker(candidates, query) {
       <div class="modal-content">
         <div class="modal-header">
           <h2><i class="fas fa-list"></i> Pick a product</h2>
-          <span class="close-modal">&times;</span>
+          <span class="close-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></span>
         </div>
         <div class="modal-body">
           <p class="picker-sub">Found these in the Open Food Facts database. Don't see yours?
@@ -586,7 +586,7 @@ function startVoiceSearch() {
   rec.lang = navigator.language || 'en-US';
   rec.interimResults = false;
   rec.maxAlternatives = 1;
-  if (micBtn) { micBtn.classList.add('listening'); micBtn.innerHTML = '<i class="fas fa-stop"></i>'; }
+  if (micBtn) { micBtn.classList.add('listening'); micBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>'; }
 
   rec.onresult = (e) => {
     const text = e.results[0][0].transcript;
@@ -594,7 +594,7 @@ function startVoiceSearch() {
     if (input) input.value = text;
     handleFoodSearch(text);
   };
-  rec.onend = () => { window._cbRecognition = null; if (micBtn) { micBtn.classList.remove('listening'); micBtn.innerHTML = '<i class="fas fa-microphone"></i>'; } };
+  rec.onend = () => { window._cbRecognition = null; if (micBtn) { micBtn.classList.remove('listening'); micBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1 6 0v5a3 3 0 0 1-6 0z M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>'; } };
   rec.onerror = () => { if (window.cbToast) window.cbToast('Could not hear you — try typing instead'); };
   try { rec.start(); } catch (e) { /* already started */ }
 }

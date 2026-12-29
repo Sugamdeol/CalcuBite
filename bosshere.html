@@ -1,10 +1,26 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>CalcuBite operations</title>
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light"><title>CalcuBite operations</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.6 system-ui;background:#fff8e8;color:#171717;margin:6vh auto;padding:1rem;max-width:970px;color-scheme:light}
-section,form{background:#fffdf6;border:2px solid #171717;padding:1rem;border-radius:2px;overflow:auto}
-button,input{min-height:46px;padding:.75rem 1rem;font:inherit;border-radius:2px;border:2px solid #171717;margin:.25rem}
-button{color:#171717;background:#d7fe3f;cursor:pointer;font-weight:750}button:focus-visible,input:focus-visible{outline:3px solid #8b225f;outline-offset:3px}td,th{text-align:left;padding:.55rem;border-bottom:1px solid #d8d1c2;white-space:nowrap}@media(prefers-color-scheme:dark){body{background:#171717;color:#fff8e8;color-scheme:dark}section,form{background:#222;border-color:#fff8e8}input{background:#171717;color:#fff8e8;border-color:#fff8e8}}
+* {box-sizing:border-box}
+body {font:17px/1.47 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#f2f2f7;color:#151517;margin:5vh auto;padding:18px;max-width:1080px;overflow-wrap:anywhere}
+h1 {font-size:34px;letter-spacing:-.035em;line-height:1.3}
+h2 {font-size:21px;letter-spacing:-.02em;margin:28px 0 10px}
+section,form {background:white;border-radius:16px;padding:16px;overflow:auto}
+form:not([hidden]) {display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+#login {max-width:420px;flex-direction:column}
+button,input {min-height:50px;max-width:100%;padding:10px 16px;font:inherit;border-radius:14px;border:0}
+input {background:#f2f2f7;flex:1 1 260px;min-width:0}
+#login input {flex:auto}
+button {cursor:pointer;background:#106d32;color:white;font-weight:600}
+button:hover {filter:brightness(.9)}
+button:disabled {color:#626267;background:#e5e5ea;cursor:default}
+:focus-visible {outline:3px solid #106d32;outline-offset:2px}
+#logout,td button {color:#106d32;background:white;min-height:44px}
+table {border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+td {text-align:left;padding:10px;white-space:nowrap}
+tr:first-child {color:#626267;font-weight:600}
+tr+tr {border-top:.5px solid #c9c9ce}
+@media(max-width:540px){form button {width:100%}}
 </style>
 <h1>CalcuBite operations</h1><p role="status" id="notice"></p>
 <form hidden id="login"><input type="password" required placeholder="Password" aria-label="Admin password" autocomplete="current-password"><button type="submit">Sign in</button></form>

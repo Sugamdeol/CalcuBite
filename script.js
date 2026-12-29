@@ -253,7 +253,7 @@ async function initCamera() {
   } catch (err) {
     isCameraOn = false;
     stream = null;
-    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Open camera</span>';
+    toggleCameraBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Open camera</span>';
     captureBtn.style.display = 'none';
     if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
       cameraPermissionDiv.style.display = 'block';
@@ -281,7 +281,7 @@ toggleCameraBtn.addEventListener('click', async () => {
     video.srcObject = null;
     cameraContainer.style.display = 'none';
     isCameraOn = false;
-    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Open camera</span>';
+    toggleCameraBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Open camera</span>';
   }
 });
 
@@ -350,7 +350,7 @@ fileInput.addEventListener('change', async e => {
           stream.getTracks().forEach(track => track.stop());
         }
         isCameraOn = false;
-        toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Open camera</span>';
+        toggleCameraBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Open camera</span>';
       }
       
       cameraContainer.style.display = 'block';
@@ -1264,7 +1264,7 @@ function showDashboard(focusReport = false) {
         <div class="modal-content">
           <div class="modal-header">
             <h2><i class="fas fa-tachometer-alt"></i> Your Dashboard</h2>
-            <span class="close-modal">&times;</span>
+            <span class="close-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></span>
           </div>
           <div class="modal-body">
             <div class="dashboard-content">
@@ -1278,7 +1278,7 @@ function showDashboard(focusReport = false) {
                 <div class="dashboard-stats">
                   <div class="stat-card">
                     <div class="stat-icon">
-                      <i class="fas fa-camera"></i>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>
                     </div>
                     <div class="stat-data">
                       <h4>Total Scans</h4>
@@ -1548,7 +1548,7 @@ function updateDashboardUI() {
           <div class="goal-header">
             <h4><i class="fas fa-${goalIcon}"></i> ${goal.goal_type}</h4>
             <button class="delete-goal" aria-label="Remove goal" data-id="${goal.id}">
-              <i class="fas fa-times"></i>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
             </button>
           </div>
           <div class="goal-details">
@@ -1616,7 +1616,7 @@ function showAddGoalModal() {
       <div class="modal-content">
         <div class="modal-header">
           <h2><i class="fas fa-plus-circle"></i> Add Health Goal</h2>
-          <span class="close-modal">&times;</span>
+          <span class="close-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></span>
         </div>
         <div class="modal-body">
           <form id="add-goal-form">
@@ -1744,10 +1744,8 @@ if (dashboardLink) {
 }
 
 // Theme toggle functionality
-// Inline SVGs (Font Awesome Free 6.4.0, CC BY 4.0), same art as app.html:
-// the toggle must keep working even if the icon CDN fails.
-const ICON_SUN = '<svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></svg>';
-const ICON_MOON = '<svg viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>';
+const ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z"/></svg>';
 function toggleTheme() {
   const body = document.body;
   const themeToggle = document.getElementById('theme-toggle');
@@ -2077,7 +2075,7 @@ function showInstallBanner() {
       <button id="install-later">Later</button>
       <button id="install-now" class="primary-button">Install</button>
     </div>
-    <button id="close-install-banner" aria-label="Close"><i class="fas fa-times"></i></button>
+    <button id="close-install-banner" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
   `;
   
   document.body.appendChild(banner);

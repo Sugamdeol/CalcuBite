@@ -180,7 +180,7 @@
         <div class="modal-content modal-slim">
           <div class="modal-header">
             <h2><i class="fas fa-plus-circle"></i> Add to Food Diary</h2>
-            <span class="close-modal">&times;</span>
+            <span class="close-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></span>
           </div>
           <div class="modal-body">
             <div class="form-group">
@@ -301,7 +301,7 @@
         <div class="modal-content">
           <div class="modal-header">
             <h2><i class="fas fa-book-open"></i> Food Diary</h2>
-            <span class="close-modal">&times;</span>
+            <span class="close-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></span>
           </div>
           <div class="modal-body">
             <div class="diary-nav">
@@ -441,8 +441,8 @@
     let streak = 0;
     const start = days.at(-1).totals.count ? 0 : 1;
     while (diary.days[todayKey(-start-streak)]?.entries.length) streak++;
-    return `<div class="continuity"><strong>${streak ? '✓ ' + streak + '-day logging streak' : 'Your last seven days'}</strong>
-      <div class="dots">${days.map(({key,totals})=>`<span>${new Date(key+'T12:00:00').toLocaleDateString('en',{weekday:'short'})}<b class="${totals.count?"logged":""}">${totals.count?'✓':'–'}</b></span>`).join('')}</div></div>`;
+    return `<div class="continuity"><strong>${streak ? streak + '-day logging streak' : 'Your last seven days'}</strong>
+      <div class="dots">${days.map(({key,totals})=>`<span>${new Date(key+'T12:00:00').toLocaleDateString('en',{weekday:'short'})}<b class="${totals.count?"logged":""}">${totals.count?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>':'–'}</b></span>`).join('')}</div></div>`;
   }
 
   function renderWeekChart(dashboardModal) {
@@ -460,7 +460,7 @@
     }
     if (logged.length === 1) {
       const entries = diary.days[logged[0].key].entries;
-      host.insertAdjacentHTML('beforeend',`<p class="win">✓ ${escapeHtml(entries[0].name)} logged. Log another day to see your chart.</p>`);
+      host.insertAdjacentHTML('beforeend',`<p class="win">${escapeHtml(entries[0].name)} logged. Log another day to see your chart.</p>`);
       return;
     }
     wrap.querySelector('.bars')?.remove();
@@ -546,19 +546,19 @@
     c.width = 1080; c.height = 1080;
     const ctx = c.getContext('2d');
     // background
-    ctx.fillStyle = '#FFF8E8'; ctx.fillRect(0, 0, 1080, 1080);
+    ctx.fillStyle = '#F2F2F7'; ctx.fillRect(0, 0, 1080, 1080);
     // header band
-    ctx.fillStyle = '#CBB7FF'; ctx.fillRect(0, 0, 1080, 180);
+    ctx.fillStyle = '#E5E5EA'; ctx.fillRect(0, 0, 1080, 180);
     ctx.fillStyle = '#171717';
     ctx.font = '900 64px Inter, Arial, sans-serif';
     ctx.fillText('CalcuBite', 60, 115);
     ctx.font = '500 30px Inter, Arial, sans-serif';
     ctx.fillText(window.cbPresentation.analysisBasis(data), 60, 155);
     // product card
-    ctx.fillStyle = '#FFFDF6'; ctx.strokeStyle = '#D8D4C8'; ctx.lineWidth = 3;
+    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#C9C9CE'; ctx.lineWidth = 3;
     roundRect(ctx, 60, 240, 960, 640, 8); ctx.fill(); ctx.stroke();
     // rating circle
-    const ratingColor = '#D7FE3F';
+    const ratingColor = '#34C759';
     ctx.beginPath(); ctx.arc(200, 400, 90, 0, Math.PI * 2);
     ctx.fillStyle = ratingColor; ctx.fill();
     ctx.strokeStyle = '#171717'; ctx.lineWidth = 3; ctx.stroke();
@@ -580,7 +580,7 @@
     ];
     let y = 600;
     rows.forEach(([k, v]) => {
-      ctx.fillStyle = '#F2EEDF'; ctx.strokeStyle = '#D8D4C8'; ctx.lineWidth = 2;
+      ctx.fillStyle = '#F2F2F7'; ctx.strokeStyle = '#C9C9CE'; ctx.lineWidth = 2;
       roundRect(ctx, 120, y, 840, 58, 4); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#141414'; ctx.font = '700 28px Inter, Arial, sans-serif';
       ctx.fillText(k, 150, y + 39);
@@ -606,7 +606,7 @@
     a.download = 'calcubite-result.png';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    if (window.cbToast) window.cbToast('Result card downloaded ✓');
+    if (window.cbToast) window.cbToast('Result card downloaded');
   }
 
   // Share card v2 (viral.js): 1080x1350, food photo, score, macros,
