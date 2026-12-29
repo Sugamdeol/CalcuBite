@@ -47,7 +47,14 @@
     const summary=weekSummary(days,targets);
     const host=document.getElementById('week-summary');
     if(!host)return;
-    host.innerHTML=`<div class="week-heading"><div><h4>Your week at a glance</h4><p>${esc(summary.start)} to ${esc(summary.end)}</p></div><span class="coverage-label">${summary.days} of ${days.length} days logged</span></div><div class="week-metrics"><div><strong>${summary.meals}</strong><span>Meals logged</span></div><div><strong>${summary.days?summary.calories.toLocaleString():'N/A'}<small>${summary.days?' kcal':''}</small></strong><span>Average energy</span></div><div><strong>${summary.days?summary.protein:'N/A'}<small>${summary.days?' g':''}</small></strong><span>Average protein</span></div></div><p class="report-coverage">${summary.days?'Averages include logged days only. An unlogged day is missing data, not zero intake.':'Log a meal to start your weekly summary.'}</p>`;
+    const peak = days.reduce((a,b)=>b.totals.calories>a.totals.calories?b:a);
+    const protein = days.some(d=>d.totals.proteinMissing) ? 'Protein unavailable' : summary.protein+' g protein';
+    const weekday = new Date(peak.key+'T12:00:00').toLocaleDateString('en',{weekday:'long'});
+    host.innerHTML=`<div class="week-heading"><h4>${summary.days} of ${days.length} days logged</h4></div>
+      ${summary.days ? `<p>You logged ${summary.meals} ${summary.meals===1?'meal':'meals'} in seven days. ${summary.days>1?`${weekday} had the highest logged total at ${Math.round(peak.totals.calories)} kcal.`:''}</p>
+      <div class="week-metrics"><strong>${summary.calories} kcal</strong><strong>${protein}</strong></div>
+      <small>Averages include logged days only.</small>` : '<p>Log your first meal to start your weekly summary.</p>'}`;
+
   }
   function parseReport(raw) {
     const text=String(raw).trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');

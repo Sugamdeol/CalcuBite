@@ -21,14 +21,14 @@
     },
     {
       icon: 'fa-user-gear',
-      title: 'Make it yours (optional)',
+      title: 'Set your targets',
       body: `
-        <p>Tell us a little about yourself and CalcuBite will personalize ratings, advice and your daily calorie target. Skip anything you like.</p>
+        <p>All fields are optional. Select a goal to preview your daily target.</p>
         <div class="onb-form">
           <div class="onb-row">
             <div class="form-group"><label for="onb-age">Age</label><input type="number" id="onb-age" min="10" max="100" placeholder="e.g. 25"></div>
             <div class="form-group"><label for="onb-sex">Sex</label>
-              <select id="onb-sex"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option></select>
+              <select id="onb-sex"><option value="">Prefer to skip</option><option value="male">Male</option><option value="female">Female</option></select>
             </div>
           </div>
           <div class="onb-row">
@@ -39,7 +39,7 @@
             <select id="onb-goal">
               <option value="">No specific goal</option>
               <option value="lose-weight">Lose weight</option>
-              <option value="maintain">Stay healthy / maintain</option>
+              <option value="maintain">Maintain weight</option>
               <option value="gain-muscle">Build muscle</option>
             </select>
           </div>
@@ -72,7 +72,7 @@
     overlay.id = 'onboarding-overlay';
     overlay.innerHTML = `
       <div class="onb-card">
-        <button class="onb-skip" id="onb-skip">Close</button>
+        <button class="onb-skip" id="onb-skip">Skip</button>
         <div class="onb-icon-wrap"><div class="onb-icon"><i class="fas" id="onb-icon"></i></div></div>
         <h2 id="onb-title"></h2>
         <div class="onb-body" id="onb-body"></div>
@@ -98,6 +98,38 @@
       iconEl.className = 'fas ' + s.icon;
       titleEl.textContent = s.title;
       bodyEl.innerHTML = s.body;
+      skipBtn.textContent=step===2?'Close':'Skip';
+      overlay.scrollTop=0;
+      dotsEl.setAttribute('aria-label', 'Step '+(step+1)+' of '+STEPS.length);
+      titleEl.after(dotsEl);
+      const goal = bodyEl.querySelector('#onb-goal');
+      if (goal) {
+        const profile = window.auth?.getHealth?.() || {};
+        const fields = {age:'age',sex:'sex',height:'heightCm',weight:'weightKg',goal:'goal',diet:'dietary'};
+        const field = key => bodyEl.querySelector('#onb-'+key);
+        for (const [key,name] of Object.entries(fields)) field(key).value = profile[name] ?? '';
+        goal.hidden=true;
+        const cards=document.createElement('div');
+        cards.className='goals';
+        const preview=document.createElement('output');
+        goal.after(cards,preview);
+        for(const option of goal.options){
+          const button=document.createElement('button');
+          button.textContent=option.text;
+          button.value=option.value;
+          button.onclick=()=>{goal.value=button.value; update();};
+          cards.append(button);
+        }
+        function update(){
+          for(const b of cards.children) b.setAttribute('aria-pressed',b.value===goal.value);
+          const values={...profile};
+          for(const [key,name] of Object.entries(fields)) values[name]=field(key).value;
+          const target=diary.computeTargets(values);
+          preview.textContent=(target.basedOnProfile?'Estimated':'Default')+' target · '+target.calories+' kcal/day';
+        }
+        bodyEl.oninput=update;
+        update();
+      }
       dotsEl.innerHTML = STEPS.map((_, i) => `<span class="onb-dot ${i === step ? 'active' : ''}"></span>`).join('');
       backBtn.style.display = step === 0 ? 'none' : 'inline-flex';
       nextBtn.innerHTML = step === STEPS.length - 1
@@ -119,7 +151,7 @@
       if (sex) health.sex = sex;
       if (isFinite(height)) health.heightCm = height;
       if (isFinite(weight)) health.weightKg = weight;
-      if (goal) health.goal = goal;
+      if (goal !== undefined) health.goal = goal;
       if (diet) health.dietary = diet; // must match auth.js / script.js key
       if (Object.keys(health).length) {
         try { window.auth.updateProfile({ health: { ...window.auth.getHealth(), ...health } }); } catch (e) { /* non-critical */ }

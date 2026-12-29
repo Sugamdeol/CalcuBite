@@ -3,6 +3,7 @@
   const memory = new Map();
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
   const storage = {
+    remove(key) { memory.delete(key); try { root.localStorage.removeItem(key); } catch {} },
     get(key) { try { return root.localStorage.getItem(key); } catch { return memory.get(key) ?? null; } },
     set(key, value) { memory.set(key, String(value)); try { root.localStorage.setItem(key, value); return true; } catch { return false; } }
   };

@@ -46,8 +46,7 @@
 
   // ---------------- daily targets ----------------
   // Mifflin-St Jeor BMR + activity multiplier + goal adjustment.
-  function computeTargets() {
-    const h = (window.auth && window.auth.getHealth) ? window.auth.getHealth() : {};
+  function computeTargets(h = window.auth?.getHealth?.() || {}) {
     const w = parseFloat(h.weightKg), ht = parseFloat(h.heightCm), a = parseFloat(h.age);
     let bmr;
     const hasProfile = isFinite(w) && isFinite(ht) && isFinite(a) && w > 0 && ht > 0 && a > 0;
@@ -83,6 +82,7 @@
     if (!day) return t;
     day.entries.forEach(e => {
       t.calories += e.calories || 0;
+      if (e.protein == null) t.proteinMissing = true;
       t.protein += e.protein || 0;
       t.carbs += e.carbs || 0;
       t.fat += e.fat || 0;
@@ -101,9 +101,9 @@
       meal: MEALS.includes(entry.meal) ? entry.meal : guessMeal(),
       name: entry.name || 'Food item',
       calories: entry.calories == null ? null : Math.round(entry.calories),
-      protein: Math.round((window.cb.number(entry.protein) || 0) * 10) / 10,
-      carbs: Math.round((window.cb.number(entry.carbs) || 0) * 10) / 10,
-      fat: Math.round((window.cb.number(entry.fat) || 0) * 10) / 10,
+      protein: entry.protein == null ? null : Math.round((window.cb.number(entry.protein) || 0) * 10) / 10,
+      carbs: entry.carbs == null ? null : Math.round((window.cb.number(entry.carbs) || 0) * 10) / 10,
+      fat: entry.fat == null ? null : Math.round((window.cb.number(entry.fat) || 0) * 10) / 10,
       serving: entry.serving || '',
       source: entry.source || 'manual'
     });
@@ -130,8 +130,7 @@
   }
 
   // Extract diary-ready numbers from whatever analysis is showing
-  function entryFromCurrentAnalysis() {
-    const data = window.analysisData || (typeof analysisData !== 'undefined' ? analysisData : null);
+  function entryFromCurrentAnalysis(data = window.analysisData || (typeof analysisData !== 'undefined' ? analysisData : null)) {
     if (!data) return null;
     const meta = data.productMeta || window.lastProductMeta || {};
     const ne = data.nutritionEstimate || {};
@@ -147,12 +146,12 @@
       const servG = servMatch ? parseFloat(servMatch[1].replace(',', '.')) : null;
       if (servG && servG > 0) {
         const f = servG / 100;
-        calories = p100.kcal * f; protein = (p100.protein || 0) * f;
-        carbs = (p100.carbs || 0) * f; fat = (p100.fat || 0) * f;
+        calories = p100.kcal * f; protein = p100.protein == null ? null : p100.protein * f;
+        carbs = p100.carbs == null ? null : p100.carbs * f; fat = p100.fat == null ? null : p100.fat * f;
         serving = `per serving (${meta.servingSize})`;
       } else {
-        calories = p100.kcal; protein = p100.protein || 0;
-        carbs = p100.carbs || 0; fat = p100.fat || 0;
+        calories = p100.kcal; protein = p100.protein ?? null;
+        carbs = p100.carbs ?? null; fat = p100.fat ?? null;
         serving = 'per 100 g';
       }
     } else {
@@ -169,7 +168,7 @@
 
   // ---------------- "Add to Diary" flow ----------------
   function openMealPicker() {
-    const entry = entryFromCurrentAnalysis();
+    const entry = window.diary.draft || entryFromCurrentAnalysis();
     if (!entry) { if (window.cbToast) window.cbToast('Analyze a food first'); return; }
 
     let modal = document.getElementById('meal-modal');
@@ -185,17 +184,17 @@
           </div>
           <div class="modal-body">
             <div class="form-group">
-              <label>Food name</label>
+              <label for="meal-food-name">Food name</label>
               <input type="text" id="meal-food-name">
             </div>
             <div class="form-group">
-              <label>Calories <small id="meal-macro-hint" style="font-weight:400"></small></label>
-              <input type="number" id="meal-calories" min="0">
+              <label for="meal-calories">Calories <small id="meal-macro-hint" style="font-weight:400"></small></label>
+              <input type="number" id="meal-calories" min="0" required>
             </div>
             <div class="form-group">
-              <label>Add to meal</label>
-              <div class="meal-chips" id="meal-chips">
-                ${MEALS.map(m => `<button type="button" class="meal-chip" data-meal="${m}"><i class="fas ${MEAL_ICONS[m]}"></i> ${MEAL_LABELS[m]}</button>`).join('')}
+              <span hidden id="meal-selection"></span><span id="meal-label">Add to meal</span>
+              <div class="meal-chips" id="meal-chips" role="radiogroup" aria-labelledby="meal-label">
+                ${MEALS.map(m => `<label class="meal-chip"><input type="radio" name="diary-meal" value="${m}"> ${MEAL_LABELS[m]}</label>`).join('')}
               </div>
             </div>
             <button id="meal-confirm" class="primary-button" style="width:100%"><i class="fas fa-check"></i> Add to diary</button>
@@ -204,22 +203,15 @@
       document.body.appendChild(modal);
       modal.querySelector('.close-modal').addEventListener('click', () => modal.style.display = 'none');
       window.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
-      modal.querySelectorAll('.meal-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-          modal.querySelectorAll('.meal-chip').forEach(c => c.classList.remove('selected'));
-          chip.classList.add('selected');
-        });
-      });
       modal.querySelector('#meal-confirm').addEventListener('click', () => {
         const name = modal.querySelector('#meal-food-name').value.trim();
         const field = modal.querySelector('#meal-calories');
-        if (!field.reportValidity() || field.value.trim() === '') return;
+        if (!field.reportValidity()) return;
         const calories = Number(field.value);
-        const sel = modal.querySelector('.meal-chip.selected');
-        const meal = sel ? sel.dataset.meal : guessMeal();
+        const meal = modal.querySelector('#meal-chips input:checked').value;
         const e = modal._pendingEntry;
-        const scale = e.calories > 0 ? calories / e.calories : 1;
-        addEntry({ ...e, name: name || e.name, calories, meal, protein:e.protein*scale, carbs:e.carbs*scale, fat:e.fat*scale });
+        const scale = e.calories > 0 && calories !== Math.round(e.calories) ? calories / e.calories : 1;
+        addEntry({ ...e, name: name || e.name, calories, meal, protein:e.protein == null ? null : e.protein*scale, carbs:e.carbs == null ? null : e.carbs*scale, fat:e.fat == null ? null : e.fat*scale });
         modal.style.display = 'none';
         openDiaryModal(0);
 
@@ -230,19 +222,19 @@
     modal.querySelector('#meal-calories').value = entry.calories == null ? '' : Math.round(entry.calories);
     if (entry.calories == null && window.cbToast) window.cbToast('Calories were not provided for this estimate — please enter them.');
     modal.querySelector('#meal-macro-hint').textContent =
-      entry.protein || entry.carbs || entry.fat
-        ? ` — P ${Math.round(entry.protein || 0)}g · C ${Math.round(entry.carbs || 0)}g · F ${Math.round(entry.fat || 0)}g (${entry.serving})` : '';
-    // preselect guessed meal
-    modal.querySelectorAll('.meal-chip').forEach(c => {
-      c.classList.toggle('selected', c.dataset.meal === guessMeal());
-    });
+      [entry.protein, entry.carbs, entry.fat].some(v=>v!=null)
+        ? ` — P ${entry.protein == null ? '—' : Math.round(entry.protein)}g · C ${entry.carbs == null ? '—' : Math.round(entry.carbs)}g · F ${entry.fat == null ? '—' : Math.round(entry.fat)}g (${entry.serving})` : '';
+    const guessed = guessMeal();
+    modal.querySelector(`#meal-chips input[value="${guessed}"]`).checked = true;
+    modal.setAttribute('aria-describedby', 'meal-selection');
+    modal.querySelector('#meal-selection').textContent = 'Suggested meal: ' + MEAL_LABELS[guessed];
     modal.style.display = 'block';
   }
 
   function updateAddButton() {
     const btn = document.getElementById('addToDiaryBtn');
     if (!btn) return;
-    const entry = entryFromCurrentAnalysis();
+    const entry = window.diary.draft || entryFromCurrentAnalysis();
     btn.style.display = entry ? 'inline-flex' : 'none';
   }
 
@@ -327,30 +319,31 @@
       modal.querySelector('#diary-prev').addEventListener('click', () => { modal._offset = (modal._offset || 0) - 1; renderDiaryModal(); });
       modal.querySelector('#diary-next').addEventListener('click', () => { if ((modal._offset || 0) < 0) { modal._offset++; renderDiaryModal(); } });
     }
+    modal.scrollTop = 0;
     modal._offset = Number.isFinite(dateOffset) ? Math.min(0, dateOffset) : 0;
     renderDiaryModal();
     modal.style.display = 'block';
   }
 
-  function summary(values) {
+  function summary(values, mode='day') {
     const targets = computeTargets();
     const value = n => n == null ? '—' : Math.round(n);
     const percent = Math.min(100, Math.max(0, (values.calories || 0)*100/targets.calories));
-    return `<div class="summary">
+    return `${mode==='day'?'<strong>Day total</strong>':''}<div class="summary">
       <div class="ring">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="46"/>
           <circle cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100-percent}"/>
         </svg>
         <strong class="amount">${value(values.calories)}</strong>kcal
-        <small>of ${targets.calories}</small>
+        <small>of daily target<br>${targets.calories} kcal</small>
       </div>
       <div>${['protein','carbs','fat'].map(key => `<div class="nutrient">
-        <span>${key}</span><b>${value(values[key])} g</b>
+        <span>${key}</span>${values[key]==null?'<small>Unavailable</small>':`<b>${value(values[key])} g</b>
         <progress aria-label="${key} in grams" value="${values[key] || 0}" max="${targets[key]}"></progress>
-        <small>of ${targets[key]} g</small>
+        <small>of ${targets[key]} g</small>`}
       </div>`).join('')}</div>
-    </div><small>${targets.basedOnProfile?'Personal':'Default'} daily targets · Edit in Profile</small>`;
+    </div><small>${Math.round(values.calories)>targets.calories?Math.round(values.calories)-targets.calories+' kcal over · ':''}${targets.basedOnProfile?'Personal':'Default'} daily targets · Edit in Profile</small>`;
   }
 
   function renderDiaryModal() {
@@ -365,7 +358,13 @@
     modal.querySelector('#diary-next').style.visibility = offset >= 0 ? 'hidden' : 'visible';
 
     const t = dayTotals(dateStr);
-    modal.querySelector('#diary-summary').innerHTML = summary(t);
+    const first = t.count === 1 && Object.values(diary.days).filter(d=>d.entries.length).length === 1;
+    const totals = {...t};
+    for (const key of ['protein','carbs','fat']) {
+      if (diary.days[dateStr]?.entries.some(e=>e[key]==null)) totals[key] = null;
+    }
+    modal.querySelector('#diary-summary').innerHTML = (t.count ? summary(totals) : '') +
+      (offset===0 ? continuity() : '') + (first ? '<p class="win">First meal logged. You’re off to a good start!</p>' : '');
 
     const day = diary.days[dateStr];
     const mealsHtml = MEALS.map(m => {
@@ -382,7 +381,7 @@
               <div class="diary-entry">
                 <div class="diary-entry-info">
                   <strong>${escapeHtml(e.name)}</strong>
-                  <small>${Math.round(e.calories || 0)} kcal · P ${Math.round(e.protein || 0)}g · C ${Math.round(e.carbs || 0)}g · F ${Math.round(e.fat || 0)}g${e.serving ? ' · ' + escapeHtml(e.serving) : ''}</small>
+                  <small>${Math.round(e.calories || 0)} kcal · P ${e.protein == null ? '—' : Math.round(e.protein)}g · C ${e.carbs == null ? '—' : Math.round(e.carbs)}g · F ${e.fat == null ? '—' : Math.round(e.fat)}g${e.serving ? ' · ' + escapeHtml(e.serving) : ''}</small>
                 </div>
                 <button class="icon-btn diary-del" data-id="${e.id}" aria-label="Remove">Remove</button>
               </div>`).join('')}
@@ -390,7 +389,7 @@
     }).join('');
     const mealsHost = modal.querySelector('#diary-meals');
     mealsHost.innerHTML = t.count ? mealsHtml :
-      '<h3>No meals logged</h3>' + (offset === 0 ? '<p>Scan your first meal to start tracking today.</p><button data-new-scan class="primary-button">Scan a meal</button>' : '<p>Choose another day to see your meals.</p>');
+      '<div class="empty-plate" aria-hidden="true">+</div><h3>No meals logged</h3>' + (offset === 0 ? '<p>Scan your first meal to start tracking today.</p><button data-new-scan class="primary-button">Scan a meal</button><button data-new-search>Search foods</button>' : '<p>Choose another day to see your meals.</p>');
     mealsHost.querySelectorAll('.diary-del').forEach(btn => {
       btn.addEventListener('click', () => { removeEntry(dateStr, btn.dataset.id); renderDiaryModal(); });
     });
@@ -437,11 +436,41 @@
     return days;
   }
 
+  function continuity() {
+    const days = last7Days();
+    let streak = 0;
+    const start = days.at(-1).totals.count ? 0 : 1;
+    while (diary.days[todayKey(-start-streak)]?.entries.length) streak++;
+    return `<div class="continuity"><strong>${streak ? '✓ ' + streak + '-day logging streak' : 'Your last seven days'}</strong>
+      <div class="dots">${days.map(({key,totals})=>`<span>${new Date(key+'T12:00:00').toLocaleDateString('en',{weekday:'short'})}<b class="${totals.count?"logged":""}">${totals.count?'✓':'–'}</b></span>`).join('')}</div></div>`;
+  }
+
   function renderWeekChart(dashboardModal) {
     const canvas = dashboardModal.querySelector('#diary-week-chart');
-    if (!canvas || typeof Chart === 'undefined') return;
     if (window.diaryWeekChart) { window.diaryWeekChart.destroy(); window.diaryWeekChart = null; }
     const days = last7Days();
+    const logged = days.filter(d=>d.totals.count);
+    const wrap = canvas.parentElement;
+    wrap.hidden = logged.length < 2;
+    const host = dashboardModal.querySelector('#week-summary');
+    host.querySelector('.week-heading').insertAdjacentHTML('afterend',continuity());
+    if (!logged.length) {
+      host.insertAdjacentHTML('beforeend','<div class="empty-plate">+</div><button data-new-scan class="primary-button">Scan a meal</button><button data-new-search>Search foods</button>');
+      return;
+    }
+    if (logged.length === 1) {
+      const entries = diary.days[logged[0].key].entries;
+      host.insertAdjacentHTML('beforeend',`<p class="win">✓ ${escapeHtml(entries[0].name)} logged. Log another day to see your chart.</p>`);
+      return;
+    }
+    wrap.querySelector('.bars')?.remove();
+    wrap.querySelector('small')?.remove();
+    canvas.hidden = typeof Chart === 'undefined';
+    if (canvas.hidden) {
+      const max = Math.max(1,...logged.map(d=>d.totals.calories));
+      wrap.insertAdjacentHTML('beforeend',`<small>Daily calories · kcal</small><div class="bars">${days.map(d=>`<div>${d.totals.count?Math.round(d.totals.calories):'–'}<b style="height:${100*d.totals.calories/max}px"></b>${d.key.slice(8)}</div>`).join('')}</div>`);
+      return;
+    }
     const targets = computeTargets();
     window.diaryWeekChart = new Chart(canvas.getContext('2d'), {
       type: 'bar',
@@ -617,7 +646,7 @@
     let t = document.getElementById('cb-toast');
     if (!t) {
       t = document.createElement('div');
-      t.id = 'cb-toast';
+      t.id = 'cb-toast'; t.setAttribute('role','status');
       document.body.appendChild(t);
     }
     t.textContent = msg;
@@ -633,8 +662,14 @@
     if (addBtn) addBtn.addEventListener('click', openMealPicker);
     const shareBtn = document.getElementById('shareResultBtn');
     if (shareBtn) shareBtn.addEventListener('click', shareResultCard);
-    // refresh strip when returning to the tab (date may have rolled over)
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTodayStrip(); });
+    // Refresh open summaries when returning across local midnight.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      renderTodayStrip();
+      if (document.getElementById('diary-modal')?.getClientRects().length) renderDiaryModal();
+      const dashboard = document.getElementById('dashboard-modal');
+      if (dashboard?.getClientRects().length) enhanceDashboard(dashboard);
+    });
     // cloud diary merged in by auth.js after load
     window.addEventListener('cb-diary-loaded', () => {
       diary = loadDiary();

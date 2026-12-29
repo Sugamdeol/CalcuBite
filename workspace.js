@@ -45,15 +45,21 @@
     highlight();
   }
   tabs.forEach(tab => tab.onclick = () => navigate(tab.dataset.workspace));
+  document.addEventListener('focusin', ({target}) => {
+    if (results.contains(target) && target.getBoundingClientRect().bottom > document.querySelector('.dock').getBoundingClientRect().top) {
+      target.scrollIntoView({block:'center'});
+    }
+  });
   byId('again').onclick = () => navigate('scan');
   document.addEventListener('click', event => {
+    if (event.target.closest('[data-new-search]')) navigate('search');
     if (event.target.closest('[data-new-scan], #start-scanning-btn')) navigate('scan');
   });
   new MutationObserver(highlight).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
   highlight();
   if (location.hash === '#scan') history.replaceState(null,'',location.pathname+location.search);
 
-  // Follow the actual task lifecycle. The list describes stages, not server-reported progress.
+  // Follow the actual task lifecycle.
   const loading = byId('loading');
   new MutationObserver(() => {
     const busy = loading.style.display === 'block';
@@ -62,28 +68,58 @@
     else if (isCameraOn && results.style.display === 'block') byId('toggleCamera').click();
   }).observe(loading,{attributes:true,attributeFilter:['style']});
   window.addEventListener('cb-result', ({detail}) => {
-    const meal = diary.entryFromCurrentAnalysis();
+    const meal = diary.entryFromCurrentAnalysis(detail);
     if (!meal) return;
     const host = byId('estimate');
     const items = detail.foodIdentification?.mainItems;
-    const food = Array.isArray(items) ? items : [];
-    host.innerHTML = diary.summary(meal) + '<p></p><ul></ul>';
-    host.querySelector('p').textContent = meal.serving + ' · Check your portion';
-    for (const name of food.length ? food : [meal.name]) {
+    const food = Array.isArray(detail.items) && detail.items.length ? detail.items : Array.isArray(items) ? items : [];
+    host.innerHTML = `<div id="meal-total" aria-live="polite"></div>
+      <div class="portion-card"><label for="meal-size">Portion <output></output></label>
+      <div class="sizes"><button value="50">Half</button><button value="100">Full</button><button value="150">1.5×</button></div>
+      <input type="range" id="meal-size" min="25" max="200" step="5" value="100"></div>
+      <small>Detected foods</small><ul></ul>`;
+    const slider = byId('meal-size');
+    const buttons = host.querySelectorAll('.sizes button');
+    const rows = (food.length ? food : [meal.name]).map((item,index) => {
       const li = document.createElement('li');
-      li.textContent = name;
+      li.style.animationDelay = Math.min(index,5)*45 + 'ms';
       host.querySelector('ul').append(li);
-    }
-    const count = host.querySelector('.amount');
-    if (meal.calories && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const start = performance.now();
-      function frame(now) {
-        const t = Math.min(1, Math.max(0, (now-start)/650));
-        count.textContent = Math.round(meal.calories * (1-(1-t)**3));
-        if (t < 1) requestAnimationFrame(frame);
+      return {li,item};
+    });
+    let firstRender = true;
+    function review() {
+      const factor = slider.value / 100;
+      const draft = {...meal, name: detail.productMeta?.name || food.map(i=>i?.name || i).join(", ") || meal.name, serving: factor + '× · ' + meal.serving};
+      for (const key of ['calories','protein','carbs','fat']) {
+        if (meal[key] != null) draft[key] = meal[key] * factor;
       }
-      requestAnimationFrame(frame);
+      diary.draft = draft;
+      byId('meal-total').classList.toggle('adjusted', !firstRender);
+      firstRender = false;
+      byId('meal-total').innerHTML = diary.summary(draft, 'meal');
+      const base = meal.serving.replace('per ', '').replace(' (Estimate)', '');
+      host.querySelector('output').textContent = factor + '× ' + base + ' · ' +
+        (draft.calories == null ? 'kcal unavailable' : Math.round(draft.calories) + ' kcal');
+      slider.setAttribute('aria-valuetext',factor + ' times the whole meal');
+      buttons.forEach(b => b.setAttribute('aria-pressed', b.value === slider.value));
+      for (const {li,item} of rows) {
+        const grams = cb.number(item?.grams ?? item?.weightGrams);
+        const kcal = cb.number(item?.calories ?? item?.kcal);
+        li.textContent = (item?.name || item) + (item?.estimated ? ' (generic estimate)' : '') + ' · ' + (grams == null ? factor + '×' : Math.round(grams*factor) + ' g');
+        if (kcal != null && meal.calories > 0 && kcal <= meal.calories) {
+          const bar = document.createElement('progress');
+          bar.max = meal.calories;
+          bar.value = kcal;
+          bar.setAttribute('aria-label','Share of meal calories');
+          li.append(' · ' + Math.round(kcal*factor) + ' kcal',bar);
+        }
+      }
     }
+    slider.oninput = review;
+    buttons.forEach(b => b.onclick = () => { slider.value = b.value; review(); });
+    review();
+    byId('meal-details').open = false;
+    results.querySelector('.results-actions details').open = false;
     document.querySelector('[data-tab="overview"]').click();
     window.scrollTo(0,0);
   });
