@@ -74,6 +74,8 @@ async function check(r,only) {
   return r;
 }
 function unlock(p) {
-  return {paid:true,passToken:sign('pass',{device_id:p.device_id,pass_id:p.pass_id})};
+  const {device_id,pass_id,expires_at}=p;
+  if(expires_at<=Date.now()) return {paid:false,expired:true,expires_at};
+  return {paid:true,expires_at,passToken:sign('pass',{device_id,pass_id,expires_at},null,expires_at)};
 }
 module.exports={configured,create,paidAmount,check,unlock,safe};

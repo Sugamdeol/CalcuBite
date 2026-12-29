@@ -10,8 +10,8 @@ button{color:#172014;background:#d7fe3f;cursor:pointer;font-weight:650}button:fo
 <form hidden id="login"><input type="password" required placeholder="Password" aria-label="Admin password" autocomplete="current-password"><button type="submit">Sign in</button></form>
 <main hidden><button id="logout">Sign out</button><h2 id="stats"></h2>
 <button id="pause"></button><h2>Recent abuse events</h2><section id="abuse"></section>
-<form id="grant"><input required placeholder="Device ID" aria-label="Device ID"><button type="submit">Grant pass</button></form>
-<h2>Passes</h2><section id="passes"></section><h2>Orders</h2><section id="orders"></section></main>
+<form id="grant"><input required placeholder="Device ID" aria-label="Device ID"><button type="submit">Grant 30 days</button></form>
+<h2>Subscribers · Rs 99/month</h2><section id="passes"></section><h2>Orders</h2><section id="orders"></section></main>
 <script>
 const main=document.querySelector('main');
 async function update(body){
@@ -28,12 +28,14 @@ async function update(body){
     if(body)return update();
     login.hidden=true;
     main.hidden=false;
-    stats.textContent='Rs '+d.revenue.toFixed(2)+' received · '+d.scans+' scans';
+    stats.textContent='MRR Rs '+d.mrr+' · Total revenue Rs '+d.revenue.toFixed(2)+' · '+d.scans+' scans';
     pause.disabled=d.forced;
     pause.textContent=d.forced?"Paused by environment":d.paused?"Resume scans":"Pause scans";
     pause.onclick=()=>update({action:"pause",enabled:!d.paused});
     table(abuse,d.abuse);
-    table(passes,d.passes);
+    table(passes,d.passes.map(({device_id,status,expires_at})=>({
+      device_id,status,'Renew by':status==='revoked'?'—':new Date(expires_at).toLocaleString()
+    })));
     table(orders,d.orders);
   }catch{notice.textContent='Connection unavailable';}
 }
@@ -46,7 +48,11 @@ function table(box,rows){
   for(const item of rows){
     const row=t.insertRow();
     for(const value of Object.values(item))row.insertCell().textContent=value;
-    if(item.active){
+    if(box===passes && item.status!=='revoked'){
+      const extend=document.createElement('button');
+      extend.textContent='Extend +30 days';
+      extend.onclick=()=>{extend.disabled=true;update({action:'extend',deviceId:item.device_id})};
+      row.insertCell().append(extend);
       const b=document.createElement('button');
       b.textContent='Revoke';
       b.onclick=()=>confirm('Revoke this device pass?') && update({action:'revoke',deviceId:item.device_id});

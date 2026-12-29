@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CalcuBite | Food Analysis Assistant</title>
-    <meta name="description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49 one-time for a device pass. No signup needed.">
+    <meta name="description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 99/month on this device. No signup needed.">
     <meta name="keywords" content="food analysis, nutrition, food scanner, ingredient analysis, health, diet">
     <meta property="og:title" content="CalcuBite | Food Analysis Assistant">
-    <meta property="og:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49 one-time for a device pass. No signup needed.">
+    <meta property="og:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 99/month on this device. No signup needed.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://calcubite.vercel.app/app.html">
     <link rel="canonical" href="https://calcubite.vercel.app/app.html">
@@ -17,7 +17,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CalcuBite | Food Analysis Assistant">
-    <meta name="twitter:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49 one-time for a device pass. No signup needed.">
+    <meta name="twitter:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 99/month on this device. No signup needed.">
     <meta name="twitter:image" content="https://calcubite.vercel.app/og-image.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="manifest" href="/manifest.json">
@@ -64,9 +64,9 @@
                     </div>
                 </div>
                 <div class="user-menu">
-                    <div class="feature-badge" id="pass-badge">
-                        <i class="fas fa-bolt" aria-hidden="true"></i> <span>1 free scan · Rs 49 one-time</span>
-                    </div>
+                    <button type="button" class="feature-badge" id="pass-badge">
+                        <i class="fas fa-bolt" aria-hidden="true"></i> <span>1 free scan · Rs 99/month</span>
+                    </button>
                     <div class="user-profile" id="user-profile">
                         <span id="user-avatar" aria-hidden="true">G</span>
                         <span id="user-name">User</span>
@@ -150,7 +150,7 @@
                                 <button type="button" class="sample-chip" data-query="masala dosa">Masala dosa</button>
                                 <button type="button" class="sample-chip" data-query="masala chai">Masala chai</button>
                             </div>
-                            <div class="scan-prompt"><div class="scan-frame" aria-hidden="true"><i class="fas fa-utensils"></i><span>+</span></div><p class="eyebrow">01 / SCAN · SNAP · SEARCH</p><h3>What's on your plate?</h3><p>Use your camera, upload a photo, or type your meal above.</p><small>Start with 1 free scan. After that, a Rs 49 one-time device pass works in this browser. Meal photo results are estimates. Barcode data comes from Open Food Facts.</small></div>
+                            <div class="scan-prompt"><div class="scan-frame" aria-hidden="true"><i class="fas fa-utensils"></i><span>+</span></div><p class="eyebrow">01 / SCAN · SNAP · SEARCH</p><h3>What's on your plate?</h3><p>Use your camera, upload a photo, or type your meal above.</p><small>Start with 1 free scan. After that, subscribe for Rs 99/month in this browser. Meal photo results are estimates. Barcode data comes from Open Food Facts.</small></div>
                             <div class="camera-container">
                                 <video id="video" autoplay playsinline></video>
                                 <canvas id="canvas"></canvas>
@@ -298,7 +298,7 @@
                                 <div id="ai-assistant-container" class="ai-assistant">
                                     <div class="assistant-header">
                                         <h3><i class="fas fa-comment-dots"></i> Food questions</h3>
-                                        <span class="status-badge">Device pass</span>
+                                        <span class="status-badge">Rs 99/month</span>
                                     </div>
                                     
                                     <div id="ai-chat-container" class="chat-messages">
@@ -448,7 +448,8 @@
     <script src="core.js?v=19"></script>
     <script src="presentation.js?v=19"></script>
     <script src="auth.js?v=19"></script>
-    <script src="paid.js?v=19"></script>
+    <script src="plan.js"></script>
+    <script src="paid.js?v=20"></script>
     <script src="script.js?v=19"></script>
     <script src="vendor/zxing.min.js" defer></script>
     <script src="off.js?v=19"></script>

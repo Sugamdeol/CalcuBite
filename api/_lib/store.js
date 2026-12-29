@@ -1,5 +1,5 @@
 const {randomUUID,randomBytes} = require('node:crypto');
-const {PRICE_INR,TTL,deployed} = require('./config');
+const {PRICE_INR,PASS_DAYS,TTL,deployed} = require('./config');
 const {SUPABASE_URL:url,SUPABASE_SERVICE_ROLE_KEY:key}=process.env;
 const local=!url && !key && !deployed;
 const db={orders:[],passes:[],scans:[]};
@@ -22,7 +22,12 @@ async function rows(table,filter={},suffix='') {
 }
 const order=async order_id=>(await rows('orders',{order_id}))[0];
 const pending=async device_id=>(await rows('orders',{device_id,status:'pending'}))[0];
-const pass=async device_id=>(await rows('passes',{device_id,active:true}))[0];
+const duration=PASS_DAYS*86400000;
+const subscription=async device_id=>(await rows('passes',{device_id,active:true}))[0];
+async function pass(id) {
+  const p=await subscription(id);
+  if(p?.expires_at>Date.now()) return p;
+}
 async function reserve(device_id,now=Date.now()) {
   const r={device_id,order_id:'CB'+randomBytes(14).toString('hex'),expires:now+TTL,amount:PRICE_INR,status:'pending'};
   if(local) {
@@ -45,28 +50,35 @@ async function link(r,g,value,claim=false) {
   const result=await rest('calcubite_orders?order_id=eq.'+r.order_id+(claim?'&'+g+'=is.null':''),{[g]:value},'PATCH');
   return !!result.length;
 }
-async function manage(device_id,active) {
-  const data={device_id,active,pass_id:randomUUID()};
-  if(!local) return rest('calcubite_passes',data,'POST',{Prefer:'resolution=merge-duplicates,return=representation'});
+function applyPass(device_id,action) {
   const old=db.passes.find(x=>x.device_id===device_id);
+  const now=Date.now();
+  const active=action!=='revoke';
+  const current=old?.active && old.expires_at>now;
+  if(current && action==='grant') return old;
+  const data={device_id,active,pass_id:active && old?.active?old.pass_id:randomUUID(),
+    expires_at:active?(current?old.expires_at:now)+duration:now};
   if(old) Object.assign(old,data);
   else db.passes.push(data);
+  return data;
+}
+async function manage(device_id,active,extend=false) {
+  const action=active?(extend?'extend':'grant'):'revoke';
+  if(!local) return rest('rpc/cb_manage',{d:device_id,operation:action,duration});
+  return applyPass(device_id,action);
 }
 async function settle(r,g,a) {
-  if(!local) return rest('rpc/cb_settle',{o:r.order_id,g,a});
-  if(r.status==='paid') return;
-  let p=db.passes.find(x=>x.device_id===r.device_id && x.active);
-  if(!p) {
-    manage(r.device_id,true);
-    p=db.passes.find(x=>x.device_id===r.device_id);
-  }
-  Object.assign(r,{status:'paid',gateway:g,paid_paise:a,pass_id:p.pass_id});
+  if(!local) return rest('rpc/cb_settle',{o:r.order_id,g,a,duration});
+  const order=db.orders.find(x=>x.order_id===r.order_id);
+  if(order.status==='paid') return;
+  const p=applyPass(order.device_id,'extend');
+  Object.assign(order,{status:'paid',gateway:g,paid_paise:a,pass_id:p.pass_id});
 }
 async function scan(d,p,n) {
   if(!local) return rest('rpc/cb_scan',{d,p:p||null,n});
   let s=db.scans.find(x=>x.device_id===d);
   if(!s) db.scans.push(s={device_id:d,used:0,total:0});
-  if(!db.passes.some(x=>x.device_id===d && x.active && x.pass_id===p)) {
+  if(!db.passes.some(x=>x.device_id===d && x.active && x.expires_at>Date.now() && x.pass_id===p)) {
     if(s.used>=n) return false;
     s.used++;
   }
@@ -82,7 +94,7 @@ async function list(table) {
     all.push(...page);
   }
 }
-module.exports={pending,reserve,link,order,pass,settle,scan,manage,list};
+module.exports={pending,reserve,link,order,pass,subscription,settle,scan,manage,list};
 
 Object.assign(db,{scan_cache:[],settings:[],abuse:[],scan_events:[],free_ips:[]});
 const limits=new Map();

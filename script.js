@@ -1283,7 +1283,7 @@ function showDashboard(focusReport = false) {
                     </div>
                     <div class="stat-data">
                       <h4>Access</h4>
-                      <p id="dashboard-scans-remaining">Device pass</p>
+                      <p id="dashboard-scans-remaining">Rs 99/month</p>
                     </div>
                   </div>
                 </div>
@@ -1416,7 +1416,7 @@ function updateDashboardUI() {
   const lastScanEl = document.getElementById('dashboard-last-scan');
   
   if (totalScansEl) totalScansEl.textContent = userDashboardData.scans?.length || 0;
-  if (scansRemainingEl) scansRemainingEl.textContent = 'Device pass';
+  if (scansRemainingEl) scansRemainingEl.textContent = 'Rs 99/month';
   
   // Last scan date
   if (lastScanEl) {

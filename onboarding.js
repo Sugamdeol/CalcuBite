@@ -59,7 +59,7 @@
       title: 'You\'re all set!',
       body: `
         <ul class="onb-list">
-          <li><i class="fas fa-bolt"></i> <strong>1 free scan</strong> — no account needed</li>
+          <li><i class="fas fa-bolt"></i> <strong>1 free scan</strong>, then Rs 99/month</li>
           <li><i class="fas fa-mobile-screen"></i> <strong>Installable</strong> — add to your home screen for the full app feel</li>
           <li><i class="fas fa-wifi"></i> <strong>Works offline</strong> — the app itself loads without internet</li>
         </ul>

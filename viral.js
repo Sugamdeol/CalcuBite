@@ -63,7 +63,7 @@
     set(REF_KEY, out);
     return out;
   }
-  // Read ?ref= on landing, remember who invited this device (one-time banner in app).
+  // Read ?ref= on landing, remember who invited this device (banner shown once in app).
   function readRefParam() {
     try {
       var q = new URLSearchParams(root.location.search);

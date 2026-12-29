@@ -1,5 +1,6 @@
+const plan = require('../../plan');
 module.exports = {
-  PRICE_INR: 49, PRODUCT: 'CalcuBite device pass', FREE_SCANS: 1,
+  ...plan, PRODUCT: 'CalcuBite '+plan.PLAN_LABEL,
   TTL: 8 * 60 * 1000,
   deployed: process.env.VERCEL_ENV !== 'development' && (!!process.env.VERCEL || process.env.NODE_ENV === 'production'),
   validDevice: id => typeof id === 'string' && /^[a-zA-Z0-9_-]{8,100}$/.test(id),

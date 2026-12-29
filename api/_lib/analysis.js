@@ -1,6 +1,7 @@
 const {createHash}=require('node:crypto');
 const {post,context,challenge}=require('./gate');
 const token=require('./token');
+const {RENEWAL}=require('./config');
 const store=require('./store');
 const {analyze}=require('./food-table');
 const ARENA_URL = 'https://api.arena.ai/v1/chat/completions';
@@ -146,8 +147,11 @@ const handler=(textOnly=false)=>post(async(req,res)=>{
   if(!input&&textOnly) return deny(400,'task','Invalid nutrition request.');
   if(!input) return deny(400,'image','Send one JPEG, PNG or WebP photo.');
   const pass=token.verify('pass',h['x-pass-token']||req.body?.passToken);
-  const paid=pass?.device_id===id && pass.pass_id && (await store.pass(id))?.pass_id===pass.pass_id;
-  const wall=()=>deny(402,'paywall','The free scan has already been used on this device or network.',{paywall:true});
+  const current=await store.subscription(id);
+  const expired=()=>current?.expires_at<=Date.now();
+  const paid=pass?.device_id===id && pass.expires_at>Date.now() && current?.pass_id===pass.pass_id && !expired();
+  const wall=()=>deny(402,'paywall',expired()?RENEWAL:'The free scan has already been used on this device or network.',{paywall:true});
+  if(expired()) return wall();
   if(paid){
     if(!await store.limit('hour:'+device,20)||!await store.limit('day:'+device,100,86400000))
       return deny(429,'device_limit','Device scan limit reached. Try later.');

@@ -1,10 +1,14 @@
-# CalcuBite device passes
+# CalcuBite monthly subscriptions
 
-One device pass costs Rs 49 once. The server reads pricing and the allowance from `api/_lib/config.js`. Keep the mirror in `paid.js` and the static page descriptions in sync. The client cannot set an order amount.
+1 free scan, then Rs 99/month on this device. The browser and server share `plan.js`. Static prices are checked by tests. Only the server sets the order amount.
+
+Manual renewal is ready through the app badge or expired-pass checkout. ZapUPI QR comes first with Razorpay below. Razorpay auto-debit subscriptions are NOT enabled (no subscription keys). Enabling auto-debit later requires a Razorpay Subscriptions plan, keys and integration.
+
+Each verified payment adds 30 days from the later of server payment confirmation and current expiry. Repeat callbacks or status checks for the same order add nothing. An expired pass returns 402 and prompts renewal.
 
 ## Launch
 
-1. In the Supabase SQL editor run [supabase/calcubite.sql](supabase/calcubite.sql) once in the target project. It creates three tables, RLS with no browser policies, a unique pending order per device and service-role-only functions for reservation, scan counting and payment settlement. Then run [supabase/scan-security.sql](supabase/scan-security.sql) once before deploying. Existing paid installations run only the second script.
+1. In the Supabase SQL editor run [supabase/calcubite.sql](supabase/calcubite.sql) once in the target project. It creates three tables, RLS with no browser policies, a unique pending order per device and service-role-only functions for reservation, scan counting and payment settlement. Then run [supabase/scan-security.sql](supabase/scan-security.sql) once before deploying. For upgrades rerun both scripts in order before deploying the new API. Legacy passes lack payment timestamps and get 30 days from migration. Reruns preserve existing expiry dates.
 2. Set Vercel server environment variables and redeploy. Use separate credentials and databases for testing and production. Never expose the service role, gateway keys, session secret or password in static files.
    - Set `SUPABASE_URL` to the project origin and `SUPABASE_SERVICE_ROLE_KEY` to its server key.
    - Generate a persistent random `PASS_SECRET` of at least 32 bytes and an independent strong `ADMIN_PASSWORD`.
@@ -19,14 +23,14 @@ One device pass costs Rs 49 once. The server reads pricing and the allowance fro
 ## Request path
 
 - `auth.js` keeps the anonymous device ID in localStorage. `script.js` adds X-Device-Id and X-Pass-Token without changing the Gemini body. Each accepted analysis request counts before upstream execution, including chat, weekly reports and requests that later fail. Barcode and Open Food Facts lookups bypass the proxy.
-- A signed HttpOnly cookie and the database enforce 1 free scan. A pass is a signed device ID and pass ID with no expiry. The database checks the current active ID on every paid request. A 402 opens checkout. After payment the waiting tab retries its request. A full page redirect unlocks access but loses the previous in-memory photo.
-- POST /api/pay/create reserves one order for eight minutes. Each gateway gets at most one stored checkout on that order. ZapUPI uses a screenshot QR when supplied or a validated hosted link. Razorpay uses INR paise. A missing gateway returns 503 with setupPending.
+- A signed HttpOnly cookie and the database enforce 1 free scan. A pass is a signed device ID and pass ID with an absolute expiry in epoch milliseconds. The database checks the current active ID on every paid request. A 402 opens checkout. After payment the waiting tab retries its request. A full page redirect unlocks access but loses the previous in-memory photo.
+- POST /api/pay/create reserves one order for eight minutes. For early renewal, send the current status response’s expires_at as renewFrom. A stale or omitted value restores active access without creating another order. Each gateway gets at most one stored checkout on that order. ZapUPI uses a screenshot QR when supplied or a validated hosted link. Razorpay uses INR paise. A missing gateway returns 503 with setupPending.
 - GET /api/pay/status?order_id=... checks the gateway and repairs missed callbacks. Both paths validate order identity and payment amount. ZapUPI may add up to 99 paise. Settlement locks the order and records the pass ID once. Revenue sums confirmed gross payments in paise. Refunds and duplicate real-world charges require manual reconciliation.
 - Razorpay can require a [15-minute minimum](https://razorpay.com/docs/api/payments/payment-links). Its link uses 16 minutes. After eight minutes the UI hides checkout and the server requests cancellation on the next expired status or replacement check. Without a check the provider link may outlive the sheet. A late verified payment still grants access. Switching methods can leave two provider links, so pay only once.
 
 ## Operations
 
-Open `/bosshere` directly. The static shell contains no records. The API requires a four-hour signed HttpOnly session. Sign out after use. Grant using the device ID shown in checkout. The next checkout recovers the pass through the device header. Revoke rotates the pass ID and disables it. Old paid callbacks cannot reactivate it. A remaining introductory scan still applies. The dashboard counts accepted requests, including paid requests.
+Open `/bosshere` directly. The static shell contains no records. The API requires a four-hour signed HttpOnly session. Sign out after use. Grant 30 days using the device ID shown in checkout. Grant preserves an active term. Extend adds 30 days from expiry or now if expired. Subscribers show renewal dates and status. MRR is active devices × Rs 99, including grants. The next checkout recovers the pass through the device header. Revoke rotates the pass ID and disables it. Old paid callbacks cannot reactivate it. A remaining introductory scan still applies. The dashboard counts accepted requests, including paid requests.
 
 Treat the device ID as private. Anyone with a copy can restore that device's pass. Clearing browser storage loses access. A new ID, cleared cookies and a different IP can evade the introductory limit. No hardware identity or account recovery is provided. Apply edge rate limits to login, checkout and analysis. In-process limits are per instance. The dashboard reads all rows and is intended for small volumes.
 
@@ -57,4 +61,4 @@ The separate `/api/nutrition` route shares the same gate and billing limits for 
 
 ## Verification
 
-41 tests passed locally with `node --test --test-isolation=none tests/*.test.js`. The original paid concurrency test now uses signed sessions, distinct photo fixtures and a structured provider reply. Coverage includes 401 session rejection, 403 origin and challenge checks, 413 size, 400 image rejection, 429 hourly and daily limits, 402 network reuse, 503 pause, key cooldown, provider order, cache expiry and zero provider calls on hits. Four 60 g samosas yield 605 kcal. Both SQL scripts also ran in disposable PostgreSQL with service-role claims and counter checks. Provider calls and Turnstile were mocked. Verify credentials and the widget on deployment.
+Run tests with `node --test --test-isolation=none tests/*.test.js`. The original paid concurrency test now uses signed sessions, distinct photo fixtures and a structured provider reply. Coverage includes 401 session rejection, 403 origin and challenge checks, 413 size, 400 image rejection, 429 hourly and daily limits, 402 network reuse, 503 pause, key cooldown, provider order, cache expiry and zero provider calls on hits. Four 60 g samosas yield 605 kcal. Both SQL scripts also ran in disposable PostgreSQL with service-role claims and counter checks. Provider calls and Turnstile were mocked. Verify credentials and the widget on deployment.

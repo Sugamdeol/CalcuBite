@@ -183,7 +183,7 @@ function updateUIForUser() {
       userAvatarElem.textContent = initial;
     }
   }
-  if (userTierElem) userTierElem.textContent = 'Device pass';
+  if (userTierElem) userTierElem.textContent = 'Rs 99/month';
   if (userProfileElem) userProfileElem.style.display = 'flex';
 }
 

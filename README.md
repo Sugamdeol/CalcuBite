@@ -6,7 +6,7 @@ one daily food diary.
 
 **Live:** [calcubite.vercel.app](https://calcubite.vercel.app)
 
-1 free scan, then Rs 49 one-time for a device pass. No signup needed.
+1 free scan, then Rs 99/month on this device. No signup needed.
 See [payment setup](PAID-SYSTEM.md). Try a sample with no photo: `/app.html?demo=dal`.
 
 ## What it does

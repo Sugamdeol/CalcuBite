@@ -5,7 +5,7 @@ module.exports=endpoint('GET',async(req,res)=>{
   const id=req.query.order_id;
   const device=req.headers["x-device-id"];
   if(id===undefined && validDevice(device)) {
-    const p=await store.pass(device);
+    const p=await store.subscription(device);
     return res.json(p?pay.unlock(p):{paid:false});
   }
   if(typeof id!=='string'||!/^CB[a-f0-9]{28}$/.test(id)) return res.status(400).json({});
@@ -14,6 +14,6 @@ module.exports=endpoint('GET',async(req,res)=>{
   r=await pay.check(r);
   if(r.status!=='paid') return res.json({paid:false,expires:r.expires});
   if(req.headers['x-device-id']!==r.device_id) return res.json({paid:true});
-  const p=await store.pass(r.device_id);
+  const p=await store.subscription(r.device_id);
   res.json(p && p.pass_id===r.pass_id?pay.unlock(p):{paid:true,revoked:true});
 });

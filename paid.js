@@ -1,5 +1,5 @@
 (() => {
-  const config = {PRICE_INR:49, FREE_SCANS:1, PRODUCT:'CalcuBite device pass'};
+  const config = window.cbPlan;
   const storage = window.cb.storage;
   const headers = () => ({'X-Device-Id':deviceId,'X-Pass-Token':storage.get('cb_pass') || ''});
   async function status(id) {
@@ -11,21 +11,27 @@
     if (data.passToken) {
       storage.set('cb_pass',data.passToken);
       const badge=document.querySelector('#pass-badge span');
-      if(badge) badge.textContent='Pass active';
+      if(badge) badge.textContent='Renew · '+config.PLAN_LABEL;
     }
     return data;
   }
 
   let active;
-  function checkout(returnId) {
+  function checkout(returnId,renew=false) {
     if(active) return active;
-    active = openSheet(returnId).finally(()=>{active=null});
+    active = openSheet(returnId,renew).finally(()=>{active=null});
     return active;
   }
-  async function openSheet(returnId) {
+  async function openSheet(returnId,renew) {
+    let current;
     if(!returnId) {
-      try { if((await status()).passToken) return true; } catch {}
+      try { current=await status(); } catch {}
+      if(current?.passToken && !renew) return true;
     }
+    const renewFrom=current?.passToken?current.expires_at:undefined;
+    const details=current?.expired?config.RENEWAL:renewFrom?
+      'Add '+config.PASS_DAYS+' days to your current expiry on '+new Date(renewFrom).toLocaleDateString()+'.':
+      '1 free scan per device and network. A shared network may have used it already.';
     const sheet=document.createElement('dialog');
     sheet.id='cb-checkout';
     sheet.setAttribute('aria-labelledby','pass-title');
@@ -48,9 +54,9 @@
         #cb-checkout small{display:block;overflow-wrap:anywhere;margin-top:14px;color:#59645c;font-size:12px}
         @media(prefers-reduced-motion:reduce){#cb-checkout *,#cb-checkout *::before,#cb-checkout *::after{scroll-behavior:auto;animation:none!important;transition:none!important}}
       </style>
-      <h2 id="pass-title">Your one-time device pass</h2>
-      <strong>Rs ${config.PRICE_INR} one-time</strong>
-      <p>Includes 1 free scan. A shared device or network may have used it already. Clearing site data removes access.</p>
+      <h2 id="pass-title">${renewFrom||current?.expired?'Renew your subscription':'Monthly subscription'}</h2>
+      <strong>${config.PLAN_LABEL}</strong>
+      <p>${details} Renew manually every ${config.PASS_DAYS} days. Clearing site data removes access.</p>
       <div class="links"></div><strong class="timer"></strong>
       <p role="status">Preparing your ZapUPI QR…</p>
       <button class="razor">Pay with Razorpay instead</button>
@@ -64,7 +70,7 @@
     function tick(){
       if(!expires) return;
       const left=Math.max(0,Math.ceil((expires-Date.now())/1000));
-      el('.timer').textContent=left?'Time left '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Checkout expired';
+      el('.timer').textContent=left?'Checkout time left '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Checkout expired';
       if(!left){
         links.replaceChildren();
         razor.hidden=true;
@@ -78,6 +84,13 @@
       try{
         const data=await status(order);
         if(data.passToken){success=true;sheet.close();return;}
+        if(data.expired){
+          order=expires=null;
+          message.textContent=config.RENEWAL;
+          retry.textContent='Renew';
+          retry.hidden=false;
+          return;
+        }
         if(data.paid){
           message.textContent=data.revoked?'Pass revoked.':'Payment received. Return to the browser where you started.';
           expires=order=null;
@@ -100,7 +113,7 @@
       message.textContent='Preparing checkout…';
       try{
         const res=await window.cb.fetchWithTimeout('/api/pay/create',{
-          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,gateway:g})
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,gateway:g,renewFrom})
         });
         const data=await res.json();
         if(!sheet.open)return;
@@ -154,7 +167,9 @@
       };
     });
   }
-  if(storage.get('cb_pass')) document.querySelector('#pass-badge span').textContent='Device pass';
+  const badge=document.querySelector('#pass-badge');
+  badge.onclick=()=>checkout(null,true);
+  if(storage.get('cb_pass')) badge.querySelector('span').textContent='Renew · '+config.PLAN_LABEL;
   const id=new URLSearchParams(location.search).get('order_id');
   window.cbPaid={config,headers,checkout,ready:id?checkout(id):Promise.resolve()};
   if(id) history.replaceState(null,'',location.pathname);

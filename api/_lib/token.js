@@ -12,8 +12,8 @@ function equal(a,b) {
   return typeof a==='string' && typeof b==='string' && Buffer.byteLength(a)===Buffer.byteLength(b)
     && timingSafeEqual(Buffer.from(a),Buffer.from(b));
 }
-function sign(type,value,ttl) {
-  const body = Buffer.from(JSON.stringify([type,value,ttl ? Date.now()+ttl : null])).toString('base64url');
+function sign(type,value,ttl,end=ttl ? Date.now()+ttl : null) {
+  const body = Buffer.from(JSON.stringify([type,value,end])).toString('base64url');
   return body+'.'+mac(body);
 }
 function verify(type,token) {
