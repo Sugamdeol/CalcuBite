@@ -23,12 +23,19 @@
     return active;
   }
   async function openSheet(returnId,renew) {
+    const account=window.cbAccount;
+    await account.ready;
     let current;
     if(!returnId) {
       try { current=await status(); } catch {}
-      if(current?.passToken && !renew) return true;
+      if((current?.passToken||current?.account&&current.paid)&&!renew) return true;
     }
-    const renewFrom=current?.passToken?current.expires_at:undefined;
+    if(!await account.require()) return false;
+    if(!returnId){
+      current=await status().catch(()=>null);
+      if(current?.account&&current.paid&&!renew) return true;
+    }
+    const renewFrom=current?.account&&current.paid?current.expires_at:undefined;
     const details=current?.expired?config.RENEWAL:renewFrom?
       'Add '+config.PASS_DAYS+' days to your current expiry on '+new Date(renewFrom).toLocaleDateString()+'.':
       '1 free scan per device and network. A shared network may have used it already.';
@@ -37,26 +44,27 @@
     sheet.setAttribute('aria-labelledby','pass-title');
     sheet.innerHTML=`
       <style>
-        #cb-checkout{box-sizing:border-box;margin:auto;position:fixed;inset:0;width:min(92vw,400px);max-height:92dvh;overflow:auto;padding:clamp(20px,6vw,30px);border:1px solid #d9dfd9;border-radius:20px;background:#fff;color:#18231c;text-align:left;font:16px/1.55 system-ui,sans-serif;box-shadow:0 18px 60px #10201730}
-        #cb-checkout::backdrop{background:#10201788}
-        #cb-checkout h2{color:inherit;font-size:24px;line-height:1.2;margin:0 0 8px;letter-spacing:-.03em}
-        #cb-checkout p{margin:12px 0;color:#414b44}
-        #cb-checkout>strong:first-of-type{display:block;color:#173f2b;font-size:24px;line-height:1.2;margin:12px 0}
-        #cb-checkout button,#cb-checkout a{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;box-sizing:border-box;border:1px solid #aab7ad;border-radius:12px;color:#173f2b;background:white;font:650 16px system-ui,sans-serif;padding:12px 16px;margin-top:12px;cursor:pointer;text-align:center;text-decoration:none}
-        #cb-checkout a{background:#d7fe3f;border-color:#b1d42e;color:#172014}
-        #cb-checkout .razor{margin-top:10px;background:#fff;color:#173f2b}
-        #cb-checkout button:focus-visible,#cb-checkout a:focus-visible{outline:3px solid #225b3e;outline-offset:3px}
+        #cb-checkout{box-sizing:border-box;margin:auto;position:fixed;inset:0;width:min(92vw,420px);max-height:92dvh;overflow:auto;padding:clamp(20px,6vw,30px);border:2px solid var(--border-color,#171717);border-radius:2px;background:var(--bg-secondary,#fffdf6);color:var(--text-primary,#171717);text-align:left;font:16px/1.55 system-ui,sans-serif;box-shadow:6px 6px 0 var(--border-color,#171717)}
+        #cb-checkout::backdrop{background:#171717aa}
+        #cb-checkout h2{color:inherit;font-size:30px;line-height:1.1;margin:0 0 8px;letter-spacing:-.04em}
+        #cb-checkout p{margin:12px 0;color:var(--text-secondary,#34332f)}
+        #cb-checkout>strong:first-of-type{display:block;color:var(--text-primary,#171717);font-size:30px;line-height:1.2;margin:12px 0}
+        #cb-checkout button,#cb-checkout a{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;box-sizing:border-box;border:2px solid var(--border-color,#171717);border-radius:2px;color:var(--text-primary,#171717);background:var(--bg-primary,#fff8e8);font:700 15px system-ui,sans-serif;padding:12px 16px;margin-top:12px;cursor:pointer;text-align:center;text-decoration:none}
+        #cb-checkout a{background:var(--ascent-lime,#d7fe3f);color:#171717}
+        #cb-checkout .razor{margin-top:10px}
+        #cb-checkout button:focus-visible,#cb-checkout a:focus-visible{outline:3px solid var(--primary-dark,#8b225f);outline-offset:3px}
         #cb-checkout [hidden]{display:none}
         #cb-checkout .links{display:grid;gap:8px;margin:16px 0}
         #cb-checkout img{width:min(220px,100%);display:block;margin:4px auto 8px;border:1px solid #d9dfd9;border-radius:10px;background:white}
-        #cb-checkout .timer{display:block;background:#f1f5ee;border-radius:10px;padding:10px 12px;font-size:17px;color:#173f2b;font-variant-numeric:tabular-nums}
-        #cb-checkout [role=status]{font-size:14px;color:#414b44}
-        #cb-checkout small{display:block;overflow-wrap:anywhere;margin-top:14px;color:#59645c;font-size:12px}
+        #cb-checkout .timer{display:block;background:var(--bg-primary,#fff8e8);border:1px solid var(--border-color,#171717);padding:10px 12px;font-size:15px;color:var(--text-primary,#171717);font-variant-numeric:tabular-nums}
+        #cb-checkout [role=status]{font-size:14px;color:var(--text-secondary,#34332f)}
+        #cb-checkout small{display:block;overflow-wrap:anywhere;margin-top:14px;color:var(--text-tertiary,#66645f);font-size:13px}#cb-checkout .signed-in{font-weight:700;overflow-wrap:anywhere}
+        @media(max-width:420px){#cb-checkout{padding:20px}#cb-checkout h2{font-size:27px}}
         @media(prefers-reduced-motion:reduce){#cb-checkout *,#cb-checkout *::before,#cb-checkout *::after{scroll-behavior:auto;animation:none!important;transition:none!important}}
       </style>
       <h2 id="pass-title">${renewFrom||current?.expired?'Renew your subscription':'Monthly subscription'}</h2>
       <strong>${config.PLAN_LABEL}</strong>
-      <p>${details} Renew manually every ${config.PASS_DAYS} days. Clearing site data removes access.</p>
+      <p>${details} Renew manually every ${config.PASS_DAYS} days. Log in on any device to use your pass.</p><p class="signed-in"></p>
       <div class="links"></div><strong class="timer"></strong>
       <p role="status">Preparing your ZapUPI QR…</p>
       <button class="razor">Pay with Razorpay instead</button>
@@ -64,7 +72,7 @@
       <button class="close">Close</button><small></small>`;
     document.body.append(sheet);
     const el=s=>sheet.querySelector(s);
-    el('small').textContent='Device ID · '+deviceId;
+    el('.signed-in').textContent='Signed in as '+account.email();el('small').textContent='Paid twice or payment stuck? Email bytebuildrz@gmail.com with your payment screenshot. Duplicate charges are refunded after checking.';
     let order=returnId, expires, checking=false, gateway='zapupi', success=false;
     const message=el('[role=status]'), links=el('.links'), retry=el('.retry'), razor=el('.razor');
     function tick(){
@@ -83,7 +91,7 @@
       checking=true;
       try{
         const data=await status(order);
-        if(data.passToken){success=true;sheet.close();return;}
+        if(data.passToken||data.account&&data.paid){success=true;sheet.close();return;}
         if(data.expired){
           order=expires=null;
           message.textContent=config.RENEWAL;
@@ -92,7 +100,7 @@
           return;
         }
         if(data.paid){
-          message.textContent=data.revoked?'Pass revoked.':'Payment received. Return to the browser where you started.';
+          message.textContent=data.revoked?'Pass revoked.':'Payment received. Log in with the account used at checkout.';
           expires=order=null;
           links.replaceChildren();
           razor.hidden=retry.hidden=true;
@@ -118,8 +126,9 @@
         const data=await res.json();
         if(!sheet.open)return;
         if(data.creating){setTimeout(()=>sheet.open && start(g),1500);return;}
+        if(data.loginRequired){message.textContent='Session expired. Close checkout and log in again.';return;}
         if(!res.ok)throw Error();
-        if(data.passToken){storage.set('cb_pass',data.passToken);success=true;sheet.close();return;}
+        if(data.account&&data.paid){success=true;sheet.close();return;}
         order=data.order_id;
         expires=data.expires;
         links.replaceChildren();
@@ -163,6 +172,7 @@
         clearInterval(timer);
         clearInterval(checks);
         sheet.remove();
+        if(success) account.refresh().catch(()=>{});
         resolve(success);
       };
     });

@@ -1,9 +1,5 @@
 // ============================================================
-// CalcuBite — no-login identity, local-only storage
-// ------------------------------------------------------------
-// • No signup / no login: every visitor gets an anonymous
-//   device identity stored in localStorage.
-// • Profile is local-first (localStorage). Passes are device-bound.
+// CalcuBite — anonymous scan device and local profile. Account UI lives in account.js.
 // • LAUNCH MODE: local-only. No cloud sync. Profile, history, goals
 //   and diary live in this browser's localStorage only.
 // • Cloud sync stays DISABLED until an authenticated backend with
@@ -34,7 +30,7 @@ let appContainer, userProfileElem, userNameElem, userAvatarElem, userTierElem;
 // (mantleFetch removed with the cloud key above — see CLOUD_SYNC_ENABLED.)
 
 // ------------------------------------------------------------
-// Anonymous device identity (no login, no account)
+// Anonymous device identity
 // ------------------------------------------------------------
 function getDeviceId() {
   let id = window.cb.storage.get('cb_device_id');
@@ -174,7 +170,7 @@ function bindDomRefs() {
 function updateUIForUser() {
   if (userNameElem) userNameElem.textContent = userProfile.full_name || 'Guest';
   if (userAvatarElem) {
-    // No login, no photo: show an initial tile, not a generated avatar.
+    // Local profile: show an initial tile, not a generated avatar.
     const initial = (userProfile.full_name || 'Guest').trim().charAt(0).toUpperCase() || 'G';
     if (userAvatarElem.tagName === 'IMG') {
       userAvatarElem.src = userProfile.avatar_url ||
@@ -187,7 +183,7 @@ function updateUIForUser() {
   if (userProfileElem) userProfileElem.style.display = 'flex';
 }
 
-// No login anymore: go straight into the app.
+// Start the app before sign-in.
 async function checkAuth() {
   bindDomRefs();
 

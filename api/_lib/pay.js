@@ -26,7 +26,7 @@ function safe(value,zapupi=true) {
 }
 async function create(r,g) {
   const {order_id,device_id,amount}=r;
-  const callback='https://calcubite.vercel.app/app.html?order_id='+order_id;
+  const callback=(process.env.APP_ORIGIN||'https://calcubite.vercel.app')+'/app.html?order_id='+order_id;
   if(g==='zapupi') {
     const reply=await zap('create-order',{order_id,amount:String(amount),redirect_url:callback,success_url:callback,failed_url:callback,timeout_url:callback,remark:PRODUCT});
     const x=reply.data || reply.result || reply;

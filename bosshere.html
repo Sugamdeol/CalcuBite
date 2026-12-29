@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light"><title>CalcuBite operations</title>
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><title>CalcuBite operations</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.6 system-ui;background:#f8faf6;color:#18231c;margin:6vh auto;padding:1rem;max-width:970px;color-scheme:light}
-section,form{background:white;border:1px solid #d9dfd9;padding:1rem;border-radius:16px;overflow:auto}
-button,input{min-height:46px;padding:.75rem 1rem;font:inherit;border-radius:10px;border:1px solid #aab7ad;margin:.25rem}
-button{color:#172014;background:#d7fe3f;cursor:pointer;font-weight:650}button:focus-visible,input:focus-visible{outline:3px solid #225b3e;outline-offset:2px}td,th{text-align:left;padding:.55rem;border-bottom:1px solid #eee;white-space:nowrap}
+*{box-sizing:border-box}body{font:16px/1.6 system-ui;background:#fff8e8;color:#171717;margin:6vh auto;padding:1rem;max-width:970px;color-scheme:light}
+section,form{background:#fffdf6;border:2px solid #171717;padding:1rem;border-radius:2px;overflow:auto}
+button,input{min-height:46px;padding:.75rem 1rem;font:inherit;border-radius:2px;border:2px solid #171717;margin:.25rem}
+button{color:#171717;background:#d7fe3f;cursor:pointer;font-weight:750}button:focus-visible,input:focus-visible{outline:3px solid #8b225f;outline-offset:3px}td,th{text-align:left;padding:.55rem;border-bottom:1px solid #d8d1c2;white-space:nowrap}@media(prefers-color-scheme:dark){body{background:#171717;color:#fff8e8;color-scheme:dark}section,form{background:#222;border-color:#fff8e8}input{background:#171717;color:#fff8e8;border-color:#fff8e8}}
 </style>
 <h1>CalcuBite operations</h1><p role="status" id="notice"></p>
 <form hidden id="login"><input type="password" required placeholder="Password" aria-label="Admin password" autocomplete="current-password"><button type="submit">Sign in</button></form>
 <main hidden><button id="logout">Sign out</button><h2 id="stats"></h2>
 <button id="pause"></button><h2>Recent abuse events</h2><section id="abuse"></section>
-<form id="grant"><input required placeholder="Device ID" aria-label="Device ID"><button type="submit">Grant 30 days</button></form>
+<form id="grant"><input required placeholder="Account or legacy device ID" aria-label="Account or legacy device ID"><button type="submit">Grant 30 days</button></form>
 <h2>Subscribers · Rs 49/month</h2><section id="passes"></section><h2>Orders</h2><section id="orders"></section></main>
 <script>
 const main=document.querySelector('main');
@@ -22,7 +22,7 @@ async function update(body){
     if(!r.ok){
       main.hidden=true;
       login.hidden=r.status!==401;
-      notice.textContent=d.setupPending?'Setup pending':r.status===401?(body?'Please sign in again.':''):'Request failed';
+      notice.textContent=d.setupPending?'Admin setup pending. Configure ADMIN_PASSWORD and PASS_SECRET to sign in.':r.status===401?(body?'Please sign in again.':''):'Request failed';
       return;
     }
     if(body)return update();
@@ -33,8 +33,8 @@ async function update(body){
     pause.textContent=d.forced?"Paused by environment":d.paused?"Resume scans":"Pause scans";
     pause.onclick=()=>update({action:"pause",enabled:!d.paused});
     table(abuse,d.abuse);
-    table(passes,d.passes.map(({device_id,status,expires_at})=>({
-      device_id,status,'Renew by':status==='revoked'?'—':new Date(expires_at).toLocaleString()
+    table(passes,d.passes.map(({device_id,email,status,expires_at})=>({
+      device_id,email:email||'Legacy device',status,'Renew by':status==='revoked'?'—':new Date(expires_at).toLocaleString()
     })));
     table(orders,d.orders);
   }catch{notice.textContent='Connection unavailable';}
@@ -55,7 +55,7 @@ function table(box,rows){
       row.insertCell().append(extend);
       const b=document.createElement('button');
       b.textContent='Revoke';
-      b.onclick=()=>confirm('Revoke this device pass?') && update({action:'revoke',deviceId:item.device_id});
+      b.onclick=()=>confirm('Revoke this pass?') && update({action:'revoke',deviceId:item.device_id});
       row.insertCell().append(b);
     }
   }

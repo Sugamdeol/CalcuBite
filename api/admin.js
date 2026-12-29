@@ -6,7 +6,7 @@ const failures=new Map();
 module.exports=endpoint(null,async(req,res)=>{
   if(req.query?.missing) return res.status(404).end();
   const password=process.env.ADMIN_PASSWORD;
-  if(!password) return res.status(503).json({setupPending:true});
+  if(!password || (require('./_lib/config').deployed&&!process.env.PASS_SECRET)) return res.status(503).json({setupPending:true});
   const session=mac('admin:'+password);
   if(req.method==='POST') {
     if(!req.headers['content-type']?.startsWith('application/json')) return res.status(415).json({});
@@ -37,9 +37,10 @@ module.exports=endpoint(null,async(req,res)=>{
   if(!equal(read(req,'cb_admin'),session)) return res.status(401).json({});
   const [orders,passes,scans]=await Promise.all(['orders','passes','scans'].map(store.list));
   const now=Date.now();
+  const emails=await store.emails(passes.map(p=>p.device_id));
   const subscribers=passes.map(({device_id,active,expires_at})=>{
     const status=!active?'revoked':expires_at>now?'active':'expired';
-    return {device_id,status,active:status==='active',expires_at};
+    return {device_id,email:emails.get(device_id),status,active:status==='active',expires_at};
   });
   res.json({paused:await store.paused(),forced:process.env.SCAN_KILL_SWITCH==="1",abuse:await store.abuse(),orders:orders.map(({order_id,device_id,status,expires,paid_paise,gateway})=>({
     order_id,device_id,status:status==='pending' && expires<=Date.now()?'expired':status,gateway,paid_paise

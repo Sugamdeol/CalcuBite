@@ -124,9 +124,53 @@ async function cached(hash){
 }
 const paused=async()=>!!(await rows('settings',{name:'paused'}))[0]?.enabled;
 const abuse=async()=>local?db.abuse.slice(-100).reverse():rows('abuse',{},'&order=id.desc&limit=100');
-Object.assign(module.exports,{limit,claim,cached,paused,abuse,
+async function release(d,h){
+  if(!local) return rest('rpc/cb_release_free',{d,h});
+  const i=db.free_ips.indexOf(h); if(i>=0)db.free_ips.splice(i,1);
+  const s=db.scans.find(x=>x.device_id===d);
+  if(s&&s.used>0){s.used--;s.total=Math.max(0,s.total-1);}
+  return true;
+}
+Object.assign(module.exports,{limit,claim,release,cached,paused,abuse,
   pause:enabled=>put('settings',{name:'paused',enabled},'name'),
   cache:(hash,result,provider)=>put('scan_cache',{hash,result,provider,expires:Date.now()+2592000000},'hash'),
   record:(device_hash,provider,cache_hit)=>put('scan_events',{device_hash,provider,cache_hit}),
   log:(type,device_hash,ip_hash)=>put('abuse',{type,device_hash,ip_hash})
+});
+
+db.users=[];
+async function register(row){
+  if(local){
+    if(!db.users.some(u=>u.email===row.email)) db.users.push(row);
+    return;
+  }
+  await rest('calcubite_users?on_conflict=email',row,'POST',{Prefer:'resolution=ignore-duplicates,return=minimal'});
+}
+async function updateUser(filter,changes){
+  if(local){
+    const u=db.users.find(u=>Object.entries(filter).every(([k,v])=>u[k]===v)
+      && (!filter.reset_hash || u.reset_expires>Date.now()));
+    if(u) Object.assign(u,changes);
+    return !!u;
+  }
+  const q=new URLSearchParams();
+  for(const [k,v] of Object.entries(filter)) q.set(k,'eq.'+v);
+  if(filter.reset_hash) q.set('reset_expires','gt.'+Date.now());
+  return !!(await rest('calcubite_users?'+q,changes,'PATCH')).length;
+}
+async function emails(ids){
+  const result=new Map();
+  for(let i=0;i<ids.length;i+=50){
+    const batch=ids.slice(i,i+50).filter(uuid);
+    if(!batch.length) continue;
+    const users=local?db.users.filter(u=>batch.includes(u.id)):
+      await rest('calcubite_users?select=id,email&id=in.('+batch.join(',')+')',undefined,'GET');
+    for(const u of users) result.set(u.id,u.email);
+  }
+  return result;
+}
+const uuid=id=>/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
+Object.assign(module.exports,{register,updateUser,emails,
+  user:async filter=>(await rows('users',filter))[0],
+  accountId:async id=>uuid(id)&&(await emails([id])).has(id)
 });

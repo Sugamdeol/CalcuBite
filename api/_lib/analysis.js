@@ -147,14 +147,18 @@ const handler=(textOnly=false)=>post(async(req,res)=>{
   if(!input&&textOnly) return deny(400,'task','Invalid nutrition request.');
   if(!input) return deny(400,'image','Send one JPEG, PNG or WebP photo.');
   const pass=token.verify('pass',h['x-pass-token']||req.body?.passToken);
-  const current=await store.subscription(id);
+  const user=await require('./account').account(req);
+  const subscription=user&&await store.subscription(user.id);
+  const current=subscription||await store.subscription(id);
   const expired=()=>current?.expires_at<=Date.now();
-  const paid=pass?.device_id===id && pass.expires_at>Date.now() && current?.pass_id===pass.pass_id && !expired();
+  const paid=subscription?!expired():pass?.device_id===id && pass.expires_at>Date.now() && current?.pass_id===pass.pass_id && !expired() && !await store.accountId(id);
   const wall=()=>deny(402,'paywall',expired()?RENEWAL:'The free scan has already been used on this device or network.',{paywall:true});
   if(expired()) return wall();
   if(paid){
-    if(!await store.limit('hour:'+device,20)||!await store.limit('day:'+device,100,86400000))
-      return deny(429,'device_limit','Device scan limit reached. Try later.');
+    const buckets=subscription?new Set([device,token.mac('device:'+user.id)]):[device];
+    for(const bucket of buckets)
+      if(!await store.limit('hour:'+bucket,20)||!await store.limit('day:'+bucket,100,86400000))
+        return deny(429,'device_limit','Device scan limit reached. Try later.');
   } else {
     if(token.read(req,'cb_scan')||h['x-pass-token']||req.body?.passToken) return wall();
     if(!await challenge(h['x-turnstile-token'])) return deny(403,'challenge','Complete the verification.');
@@ -163,11 +167,14 @@ const handler=(textOnly=false)=>post(async(req,res)=>{
   const key=hit?null:geminiKey();
   if(!hit&&!key&&!process.env.POLLINATIONS_API_KEY&&!process.env.ARENA_API_KEY)
     return res.status(503).json({error:'Scan providers unavailable. Try later.'});
-  if(!await store.claim(id,paid?pass.pass_id:null,ipHash)) return wall();
+  if(!await store.claim(subscription?user.id:id,paid?current.pass_id:null,ipHash)) return wall();
   if(!paid) token.cookie(res,'cb_scan',1,31536000);
   const entry=hit||await identify(input,key);
   if(!entry) await store.record(device,'failed',false).catch(()=>{});
-  if(!entry) return res.status(502).json({error:'Analysis failed. Try database search.'});
+  if(!entry){
+    if(!paid){await store.release(id,ipHash).catch(()=>{});token.cookie(res,'cb_scan',null,0);}
+    return res.status(502).json({error:'Analysis failed. Your free scan is still available. Try again or use database search.'});
+  }
   await Promise.allSettled([store.record(device,entry.provider,!!hit),
     hit||!input.hash?null:store.cache(input.hash,entry.result,entry.provider)]);
   res.json({candidates:[{content:{role:'model',parts:[{text:typeof entry.result==='string'?entry.result:JSON.stringify(entry.result)}]},finishReason:'STOP'}]});

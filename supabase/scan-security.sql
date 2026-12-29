@@ -38,6 +38,12 @@ begin
  delete from calcubite_free_ips where ip_hash=h;
  return false;
 end $$;
-revoke execute on function cb_limit(text,bigint,integer),cb_claim(text,uuid,text) from public,anon,authenticated;
-grant execute on function cb_limit(text,bigint,integer),cb_claim(text,uuid,text) to service_role;
+create or replace function cb_release_free(d text,h text) returns boolean language plpgsql as $$
+begin
+ delete from calcubite_free_ips where ip_hash=h;
+ update calcubite_scans set used=greatest(used-1,0),total=greatest(total-1,0) where device_id=d and used>0;
+ return true;
+end $$;
+revoke execute on function cb_limit(text,bigint,integer),cb_claim(text,uuid,text),cb_release_free(text,text) from public,anon,authenticated;
+grant execute on function cb_limit(text,bigint,integer),cb_claim(text,uuid,text),cb_release_free(text,text) to service_role;
 commit;

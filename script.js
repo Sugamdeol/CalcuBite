@@ -79,7 +79,7 @@ async function scanRequest(payload,signal,route=AI_PROXY_URL) {
       scanSession={...await session.json(),until:Date.now()+540000};
     }
     headers['X-Session-Token']=scanSession.sessionToken;
-    if(scanSession.siteKey&&!headers['X-Pass-Token'])
+    if(scanSession.siteKey&&!headers['X-Pass-Token']&&!window.cbAccount.paid())
       headers['X-Turnstile-Token']=await verifyFreeScan(scanSession.siteKey);
     const res=await window.cb.fetchWithTimeout(route,{
       method:'POST',headers,body:JSON.stringify(payload),signal

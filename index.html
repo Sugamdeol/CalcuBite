@@ -33,10 +33,10 @@
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CalcuBite — Know what's really in your food</title>
-    <meta name="description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month on this device. No signup needed.">
+    <meta name="description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
     <meta name="keywords" content="food analysis, nutrition, food scanner, barcode scanner, calorie counter, food diary, health, diet">
     <meta property="og:title" content="CalcuBite — Know what's really in your food">
-    <meta property="og:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month on this device. No signup needed.">
+    <meta property="og:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://calcubite.vercel.app/">
     <link rel="canonical" href="https://calcubite.vercel.app/">
@@ -46,7 +46,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CalcuBite — Know what's really in your food">
-    <meta name="twitter:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month on this device. No signup needed.">
+    <meta name="twitter:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
     <meta name="twitter:image" content="https://calcubite.vercel.app/og-image.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="manifest" href="/manifest.json">
@@ -76,6 +76,12 @@
             --radius-md: 0.65rem;
             --radius-lg: 0.8rem;
             --radius-xl: 0.9rem;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root { --bg-primary:#171717; --bg-secondary:#222222; --bg-tertiary:#2b2b2b;
+              --text-primary:#fff8e8; --text-secondary:#e8e0cd; --text-tertiary:#c9c0a8;
+              --border-color:#fff8e8; --shadow-sm:3px 3px 0 0 #000; --shadow-md:4px 4px 0 0 #000; --shadow-lg:6px 6px 0 0 #000; }
+            .hero-badge{color:#171717} .btn-primary{color:#171717;background:var(--secondary)}
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -279,7 +285,7 @@
                 <img src="/6233209994745069536_120.jpg" alt="CalcuBite logo">
                 <strong>Calcu<span>Bite</span></strong>
             </div>
-            <a href="/app.html" class="btn btn-primary btn-sm">Launch App <i class="fa-solid fa-arrow-right"></i></a>
+            <a href="/app.html#login" class="btn btn-primary btn-sm">Log in <i class="fa-solid fa-arrow-right"></i></a>
         </div>
     </header>
 
@@ -292,11 +298,11 @@
                 <h1>Know what's <em>really</em> in your food</h1>
                 <p class="sub">Look up a packaged food, estimate a home-cooked meal, and log the portion you ate. See calories and macros together in a daily food diary.</p>
                 <div class="hero-cta">
-                    <a href="/app.html" class="btn btn-primary btn-big"><i class="fa-solid fa-camera"></i> Start scanning</a>
+                    <a href="/app.html#scan" class="btn btn-primary btn-big"><i class="fa-solid fa-camera"></i> Start scanning</a>
                     <a href="#features" class="btn btn-secondary btn-big"><i class="fa-solid fa-circle-info"></i> See features</a>
                 </div>
                 <div class="trust-row">
-                    <span><i class="fa-solid fa-user-slash"></i> No account required</span>
+                    <span><i class="fa-solid fa-user"></i> Pass linked to your account</span>
                     <span><i class="fa-solid fa-box-open"></i> Open Food Facts lookup</span>
                     <span><i class="fa-solid fa-wifi"></i> Diary saved on your device</span>
                     <span><i class="fa-solid fa-microphone"></i> Voice search</span>
@@ -332,7 +338,7 @@
             <div class="container">
                 <div class="section-title">
                     <h2>Everything you need to eat smarter</h2>
-                    <p>The pass stays in this browser. Check nutrition estimates against labels and portions.</p>
+                    <p>Try 1 scan free. Then create an account and subscribe for Rs 49/month. Check estimates against labels and portions.</p>
                 </div>
                 <div class="features-grid">
                     <div class="feature-card">
@@ -400,7 +406,7 @@
         <section class="final-cta">
             <div class="container">
                 <h2>Get to know what's on your plate.</h2>
-                <p>No account required. Start with your next meal.</p>
+                <p>Try 1 scan free. Then create an account and subscribe for Rs 49/month.</p>
                 <a href="/app.html" class="btn btn-secondary btn-big"><i class="fa-solid fa-utensils"></i> Open CalcuBite</a>
             </div>
         </section>
@@ -413,7 +419,7 @@
                 <a href="#features">Features</a>
                 <a href="#how">How it works</a>
             </div>
-            <p>© 2026 CalcuBite · Product data from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a></p>
+            <p>Support and duplicate-payment refunds: <a href="mailto:bytebuildrz@gmail.com">bytebuildrz@gmail.com</a></p><p>© 2026 CalcuBite · Product data from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a></p>
         </div>
     </footer>
 

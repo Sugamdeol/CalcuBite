@@ -6,7 +6,7 @@ one daily food diary.
 
 **Live:** [calcubite.vercel.app](https://calcubite.vercel.app)
 
-1 free scan, then Rs 49/month on this device. No signup needed.
+1 free scan, then Rs 49/month with an account.
 See [payment setup](PAID-SYSTEM.md). Try a sample with no photo: `/app.html?demo=dal`.
 
 ## What it does
@@ -49,7 +49,7 @@ Do not use generated mockups. (Screenshots not yet added.)
    Models estimate portions. The server calculates nutrition from its food table.
    See [scan security and setup](PAID-SYSTEM.md) for limits and caching.
 3. **Diary** — everything you log is stored on your device
-   (localStorage). There is no cloud sync at launch and no login.
+   (localStorage). There is no cloud sync at launch for diary entries.
 
 Analysis results are labelled as estimates; Open Food Facts results are
 labelled as community data. The app never presents one as the other, and it
@@ -130,9 +130,9 @@ node --test tests/*.test.js
 
 ## Privacy
 
-- No account, no email, no tracking SDKs, no ads.
+- Email and password are required for subscriptions. No tracking SDKs or ads.
 - Your diary, profile, goals and history live on your device only.
-  Cloud sync is off at launch. A device ID links scan counts, orders and access. Clearing browser storage loses the pass.
+  Cloud sync is off at launch. The free scan uses your device and network. Log back in to restore an account pass after clearing browser data.
 - Photo analysis can send images to Gemini, Pollinations or Arena. The server caches the image hash and result for 30 days. Nutrition tools send the relevant profile, meal or diary details to providers when used. Barcode lookups go to Open Food Facts.
 - To erase everything on this device, clear the site's storage in your
   browser (or run `cbDeleteAllLocalData()` in the console — it wipes the

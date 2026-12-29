@@ -1,7 +1,7 @@
 /* Shared Ascent visual system. Existing product components keep their behavior. */
 :root {
   --ascent-lime:#D7FE3F; --ascent-paper:#FFF8E8; --ascent-white:#FFFDF6;
-  --ascent-lavender:#D7FE3F; --ascent-magenta:#D7FE3F; --ascent-ink:#171717;
+  --ascent-lavender:#DCCBFF; --ascent-magenta:#E854B6; --ascent-ink:#171717;
   --ascent-soft-green:#E6F3EA;
   --primary:var(--ascent-magenta); --primary-light:#CBB7FF; --primary-dark:#8B225F;
   --secondary:var(--ascent-lime); --bg-primary:var(--ascent-paper);
@@ -10,10 +10,10 @@
   --border-color:#171717; --radius-sm:2px; --radius-md:2px; --radius-lg:2px; --radius-xl:2px;
   --shadow-sm:2px 2px 0 #171717; --shadow-md:4px 4px 0 #171717; --shadow-lg:6px 6px 0 #171717;
 }
-/* Use the existing lime brand token as the single interface accent. */
-:root { --primary:#D7FE3F; --primary-light:#D7FE3F; --primary-dark:#365226; }
+/* Lime carries navigation and selection; lavender and magenta mark distinct actions. */
+:root { --primary:#E854B6; --primary-light:#DCCBFF; --primary-dark:#8B225F; }
 .dark-theme {
-  --primary:#D7FE3F; --primary-light:#D7FE3F; --primary-dark:#D7FE3F;
+  --primary:#F17AC8; --primary-light:#DCCBFF; --primary-dark:#F7A4D9;
   --bg-primary:#1F201B; --bg-secondary:#292A25; --bg-tertiary:#393A31;
   --text-primary:#FFF8E8; --text-secondary:#E6E2D6; --text-tertiary:#C7C3B6;
   --border-color:#FFF8E8;
@@ -229,6 +229,30 @@ h1,h2,h3 { font-weight:900; letter-spacing:-.04em; }
   .ascent-landing .logo-wrap img { width:32px; height:32px; }
   .ascent-landing .header-inner { gap:10px; }
 }
+
+/* Account access shares the paper palette and stays legible in both themes. */
+#account-bar { justify-content:flex-end; gap:12px; display:flex; align-items:center; margin-top:4px; }
+#account-bar button { min-height:44px; font:700 14px system-ui,sans-serif; color:var(--text-primary); background:transparent; border:0; padding:8px 12px; cursor:pointer; }
+#account-bar #account-button { border:2px solid var(--border-color); background:var(--ascent-lime); color:#171717; }
+#account-button:disabled { cursor:default; } #account-button{max-width:min(62vw,320px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#account-logout { flex:none; text-decoration:underline; }
+#account-dialog { margin:auto; position:fixed; inset:0; width:min(92vw,420px); max-height:92dvh; overflow:auto; background:var(--bg-secondary); color:var(--text-primary); padding:24px; border:2px solid var(--border-color); border-radius:2px; box-shadow:6px 6px 0 var(--border-color); font:15px/1.55 system-ui,sans-serif; }
+#account-dialog::backdrop { background:#171717aa; }
+#account-dialog form { display:grid; gap:12px; }
+#account-dialog h2 { margin:6px 0 0; font-size:32px; line-height:1.05; }
+#account-dialog p { margin:0; font-size:13px; color:var(--text-secondary); }
+#account-dialog label { display:grid; gap:5px; font-size:13px; font-weight:700; }
+#account-dialog :is(input,button) { font:inherit; }
+#account-dialog input { min-height:48px; width:100%; box-sizing:border-box; padding:10px 12px; color:var(--text-primary); background:var(--bg-primary); border:2px solid var(--border-color); border-radius:2px; }
+#account-dialog button { min-height:44px; cursor:pointer; font-weight:700; }
+#account-dialog [type=submit] { width:100%; border:2px solid #171717; background:var(--ascent-magenta); color:#171717; }
+#account-dialog [type=submit]:disabled { opacity:.65; cursor:wait; }
+#account-dialog [data-close] { justify-self:end; min-width:44px; background:transparent; color:var(--text-primary); border:1px solid var(--border-color); }
+#account-dialog [data-view] { justify-self:start; padding:4px 0; border:0; background:transparent; color:var(--primary-dark); text-decoration:underline; }
+#account-dialog [role=status] { min-height:1.5em; color:var(--text-primary); }
+#account-dialog [hidden], #account-bar [hidden] { display:none; }
+.dark-theme #account-dialog [data-view] { color:var(--primary-dark); }
+@media(max-width:720px) { #account-dialog { padding:20px; } #account-dialog h2 { font-size:29px; } }
 @media(max-width:380px) { .ascent-landing .hero h1 { font-size:45px; } .ascent-landing .btn-sm { font-size:11px; padding:10px; } .today-macros { min-width:100%; border-top:1px solid var(--border-color); } .today-ring-wrap { border:0; } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *,*::before,*::after { animation:none!important; transition:none!important; } }
 .mode-button:hover:not(.active),.tab-button:hover:not(.active) { background:var(--ascent-lavender); color:#171717; }

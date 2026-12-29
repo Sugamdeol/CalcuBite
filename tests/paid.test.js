@@ -16,6 +16,22 @@ async function run(route,body,headers={},query={},method='POST'){
   await require('../api/'+route)(req,res);
   return res;
 }
+async function member(id){
+  const version=randomUUID();
+  await store.register({id,email:id+'@example.org',version});
+  return {cookie:'cb_account='+token.sign('cb_account',{id,version},60000)};
+}
+test('checkout requires login and a device header cannot restore account access',async()=>{
+  const id=randomUUID(),headers=await member(id);
+  const r=await run('pay/create',{deviceId:id,gateway:'zapupi'});
+  assert.equal(r.code,401);
+  assert.ok(r.data.loginRequired);
+  await store.manage(id,true);
+  const status=h=>run('pay/status',null,h,{},'GET');
+  assert.deepEqual((await status({'x-device-id':id})).data,{paid:false});
+  assert.ok((await status(headers)).data.account);
+  await store.manage(id,false);
+});
 test('signatures bind purpose and payload, reject tampering and expired sessions',()=>{
   const t=token.sign('pass','device');
   assert.equal(token.verify('pass',t),'device');
@@ -47,7 +63,7 @@ test('strict amount, order and URL checks',async()=>{
 });
 test('setup pending for both gateways and admin',async()=>{
   for(const gateway of ['zapupi','razorpay']){
-    const r=await run('pay/create',{gateway,deviceId:randomUUID()});
+    const r=await run('pay/create',{gateway,deviceId:randomUUID()},await member(randomUUID()));
     assert.equal(r.code,503);
     assert.deepEqual(r.data,{setupPending:true,gateway});
   }
@@ -66,18 +82,19 @@ test('ZapUPI hint cannot grant, status heals once, revocation survives replay',a
     return Response.json({order_id:data.order_id,status:paid?'Success':'Pending',amount:'49',pay_amount:'49.50'});
   });
   const deviceId=randomUUID(),body={deviceId,gateway:'zapupi',amount:1};
-  const {order_id}= (await run('pay/create',body)).data;
+  const headers=await member(deviceId);
+  const {order_id}= (await run('pay/create',body,headers)).data;
   assert.ok(order_id);
-  await run('pay/create',body);
+  await run('pay/create',body,headers);
   assert.equal(calls,1);
   await run('pay/webhook',Buffer.from(JSON.stringify({order_id,status:'Success'})),{},{gateway:'zapupi'});
   assert.ok(!await store.pass(deviceId));
   paid=true;
-  const check=async id=>(await run('pay/status',null,{'x-device-id':id},{order_id},'GET')).data;
+  const check=async id=>(await run('pay/status',null,id===deviceId?headers:{'x-device-id':id},{order_id},'GET')).data;
   assert.equal((await check(randomUUID())).passToken,undefined);
   const a=await check(deviceId);
-  assert.ok(a.passToken);
-  assert.equal((await check(deviceId)).passToken,a.passToken);
+  assert.ok(a.account&&a.paid&&!a.passToken);
+  assert.deepEqual(await check(deviceId),a);
   await store.manage(deviceId,false);
   assert.ok((await check(deviceId)).revoked);
 });
@@ -133,6 +150,10 @@ test('Gemini shape, one taste under contention, cookie and paid device checks',a
   row.expires_at=end;
   await store.manage(device,false);
   assert.equal((await scan(h)).code,402);
+  const id=randomUUID(),auth=await member(id);
+  await store.manage(id,true);
+  assert.equal((await scan({...changed,...auth})).code,200);
+  await store.manage(id,false);
   assert.equal(mock.mock.callCount(),2);
 });
 test('Razorpay uses paise, shares the order and cancels expired checkout',async t=>{
@@ -152,7 +173,7 @@ test('Razorpay uses paise, shares the order and cancels expired checkout',async 
     assert.ok(payload.expire_by>Date.now()/1000+900);
     return Response.json({id:'plink_fixture',short_url:'https://rzp.io/example'});
   });
-  const created=await run('pay/create',{gateway:'razorpay',deviceId,amount:9});
+  const created=await run('pay/create',{gateway:'razorpay',deviceId,amount:9},await member(deviceId));
   assert.equal(created.data.order_id,r.order_id);
   r.expires=1;
   await pay.check(r);
@@ -161,6 +182,7 @@ test('Razorpay uses paise, shares the order and cancels expired checkout',async 
 test('admin requires session for grant, dashboard and revoke',async()=>{
   const password=process.env.ADMIN_PASSWORD=randomUUID(), deviceId=randomUUID();
   const headers={'content-type':'application/json'};
+  await member(deviceId);
   const grant={deviceId,action:'grant'};
   assert.equal((await run('admin',grant,headers)).code,401);
   const auth=await run('admin',{action:'login',password},headers);
@@ -169,6 +191,7 @@ test('admin requires session for grant, dashboard and revoke',async()=>{
   assert.ok(await store.pass(deviceId));
   const dashboard=(await run('admin',null,headers,{},'GET')).data;
   const subscriber=dashboard.passes.find(x=>x.device_id===deviceId);
+  assert.equal(subscriber.email,deviceId+'@example.org');
   assert.equal(subscriber.status,'active');
   assert.equal(dashboard.mrr,dashboard.passes.filter(x=>x.active).length*49);
   await run('admin',{...grant,action:'extend'},headers);
@@ -205,19 +228,19 @@ test('monthly settlement extends once per order and restarts after expiry',async
 });
 test('early renewal creates a fresh checkout and stale retries restore access',async t=>{
   process.env.ZAPUPI_KEY=randomUUID();
-  const deviceId=randomUUID(),headers={'x-device-id':deviceId};
+  const deviceId=randomUUID(),headers=await member(deviceId);
   await store.manage(deviceId,true);
   const renewFrom=(await store.pass(deviceId)).expires_at;
   const body={deviceId,gateway:'zapupi',renewFrom};
   t.mock.method(global,'fetch',async(url,opts)=>Response.json(url.endsWith('create-order')?
     {payment_url:'https://pay.zapupi.com/pay'}:
     {order_id:JSON.parse(opts.body).order_id,status:'Success',pay_amount:'49'}));
-  const {order_id}=(await run('pay/create',body)).data;
+  const {order_id}=(await run('pay/create',body,headers)).data;
   assert.ok(order_id);
   const check=async()=> (await run('pay/status',null,headers,{order_id},'GET')).data;
   const end=renewFrom+30*86400000;
   assert.equal((await check()).expires_at,end);
   assert.equal((await check()).expires_at,end);
-  assert.equal((await run('pay/create',body)).data.expires_at,end);
+  assert.equal((await run('pay/create',body,headers)).data.expires_at,end);
   await store.manage(deviceId,false);
 });

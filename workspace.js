@@ -21,6 +21,8 @@
       }
     });
   });
+  if(location.hash==='#scan'){history.replaceState(null,'',location.pathname+location.search);
+    setTimeout(()=>document.getElementById('scan-workspace')?.scrollIntoView({block:'start'}),50);}
   const results = document.getElementById('results');
   const placeholder = document.getElementById('results-placeholder');
   if (results && placeholder) {

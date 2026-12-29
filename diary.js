@@ -550,7 +550,7 @@
     const file = new File([blob], 'calcubite-result.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'CalcuBite analysis', text: `${name} — ${rating}/10. I checked it on CalcuBite (no signup): https://calcubite.vercel.app` });
+        await navigator.share({ files: [file], title: 'CalcuBite analysis', text: `${name} — ${rating}/10. I checked it on CalcuBite: https://calcubite.vercel.app` });
         return;
       } catch (e) { if (e.name === 'AbortError') return; }
     }

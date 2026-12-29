@@ -1,7 +1,7 @@
 /* ============================================================
    CalcuBite — viral.js (Agent 06 patch, drop-in)
    Share card v2 (1080x1350 + 1080x1080, QR, photo, streak strip),
-   one-tap X share, streak engine, no-login referral.
+   one-tap X share, streak engine, local referral.
    Vanilla JS, no dependencies. Uses window.cb.storage / localDate
    already present in core.js. Does NOT replace diary.js —
    wire it per PATCH-NOTES.md, then swap shareResultCard's body
@@ -50,7 +50,7 @@
     return 'Estimate. Check the portion before logging.';
   }
 
-  /* ---------- referral (no login) ---------- */
+  /* ---------- referral ---------- */
   var REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
   function getRefCode() {
     var code = get(REF_KEY);
@@ -92,12 +92,12 @@
     var map = {
       shock: 'I thought 1 ' + name + ' was a "light snack". CalcuBite says ~' + kcalStr + ' kcal and ' + score + '/10. My evening snack was a whole meal. Scan your food: ' + url + ' #CalcuBite',
       win: name + ' scored ' + score + '/10 on CalcuBite and I finally have proof my plate is elite. ' + kcalStr + ' kcal, scanned in 3 seconds. Try your plate: ' + url + ' #CalcuBite #RateMyThali',
-      duel: 'I scanned two plates on CalcuBite — one scored ' + score + '/10, the other did not come close. No login. Which one do you think won? ' + url + ' #CalcuBite',
-      streak: 'Day ' + (extra.days || '?') + ' of scanning everything I eat with CalcuBite. No login, no ads, just the truth about my food. Join the streak: ' + url + ' #CalcuBite',
-      chai: 'Your daily chai with sugar is ~' + kcalStr + ' kcal. Two cups a day = a whole extra meal every week. I checked mine on CalcuBite (no login): ' + url + ' #CalcuBite',
-      friend: 'I scanned my ' + name + ' — ' + score + '/10, ' + kcalStr + ' kcal. Scan yours and beat my score. No login: ' + url + ' #CalcuBite'
+      duel: 'I scanned two plates on CalcuBite — one scored ' + score + '/10, the other did not come close. Which one do you think won? ' + url + ' #CalcuBite',
+      streak: 'Day ' + (extra.days || '?') + ' of scanning everything I eat with CalcuBite. No ads, just the truth about my food. Join the streak: ' + url + ' #CalcuBite',
+      chai: 'Your daily chai with sugar is ~' + kcalStr + ' kcal. Two cups a day = a whole extra meal every week. I checked mine on CalcuBite: ' + url + ' #CalcuBite',
+      friend: 'I scanned my ' + name + ' — ' + score + '/10, ' + kcalStr + ' kcal. Scan yours and beat my score. Try one free scan: ' + url + ' #CalcuBite'
     };
-    if (!data || kind === 'generic') return 'Snap your food, know what\'s really in it. CalcuBite — no login, no ads: ' + APP_URL + ' #CalcuBite';
+    if (!data || kind === 'generic') return 'Snap your food, know what\'s really in it. CalcuBite — 1 free scan: ' + APP_URL + ' #CalcuBite';
     // Auto-pick when no kind given: low score = shock, high score = win.
     if (!kind) kind = (score != null && score < 5) ? 'shock' : 'win';
     return map[kind] || map.win;
@@ -321,7 +321,7 @@
     ctx.fillStyle = '#FFF8E8'; ctx.font = '800 34px Inter, Arial, sans-serif';
     ctx.fillText('CalcuBite', 60, fy + 52);
     ctx.font = '500 26px Inter, Arial, sans-serif';
-    ctx.fillText('calcubite.vercel.app · No login', 60, fy + 92);
+    ctx.fillText('calcubite.vercel.app · 1 free scan', 60, fy + 92);
     ctx.fillStyle = '#CBB7FF'; ctx.font = '500 22px Inter, Arial, sans-serif';
     ctx.fillText('Estimate, not medical advice', 60, fy + 118);
     var qr = await loadImage('https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=' + encodeURIComponent(link));
