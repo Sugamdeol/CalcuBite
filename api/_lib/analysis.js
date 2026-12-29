@@ -102,6 +102,10 @@ async function identify(input,key){
     ['gemini',key,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
       {...clean,generationConfig:{maxOutputTokens:300,temperature:0.1,responseMimeType:'application/json'}}],
     ['pollinations',process.env.POLLINATIONS_API_KEY,'https://gen.pollinations.ai/v1/chat/completions',{...chat,model:'openai/gpt-6-luna'}],
+    // FreeAI third fallback: no daily limit claimed, vision verified live
+    // 29 Dec 2026 (auto/chat:free answered samosa photo in ~4s). Model
+    // behind the route can change, providers may train on inputs.
+    ['freeai',process.env.FREEAI_API_KEY,'https://www.freeai.com/api/v1/chat/completions',{...chat,model:'auto/chat:free'}],
     ['arena',process.env.ARENA_API_KEY,ARENA_URL,buildArenaRequestBody(model,chat)]
   ];
   for(const [provider,secret,url,body] of providers){
@@ -165,7 +169,7 @@ const handler=(textOnly=false)=>post(async(req,res)=>{
   }
   const hit=input.hash&&await store.cached(input.hash);
   const key=hit?null:geminiKey();
-  if(!hit&&!key&&!process.env.POLLINATIONS_API_KEY&&!process.env.ARENA_API_KEY)
+  if(!hit&&!key&&!process.env.POLLINATIONS_API_KEY&&!process.env.FREEAI_API_KEY&&!process.env.ARENA_API_KEY)
     return res.status(503).json({error:'Scan providers unavailable. Try later.'});
   if(!await store.claim(subscription?user.id:id,paid?current.pass_id:null,ipHash)) return wall();
   if(!paid) token.cookie(res,'cb_scan',1,31536000);
