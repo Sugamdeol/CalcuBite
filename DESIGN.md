@@ -1,117 +1,15 @@
----
-name: CalcuBite
-description: Mobile meal estimates and an on-device diary
-colors:
-  paper: '#f2f2f7'
-  surface: '#fff'
-  ink: '#151517'
-  muted: '#626267'
-  accent: '#106d32'
-  activity: '#34c759'
-  line: '#c9c9ce'
-  wash: '#e5e5ea'
-  raised: '#fff'
-  shade: '#0007'
-  button-text: '#fff'
-  paper-dark: '#000'
-  surface-dark: '#1c1c1e'
-  ink-dark: '#fff'
-  muted-dark: '#adadb5'
-  accent-dark: '#46d86a'
-  activity-dark: '#30d158'
-  line-dark: '#49494d'
-  wash-dark: '#2c2c2e'
-  raised-dark: '#48484a'
-  button-text-dark: '#000'
-typography:
-  title:
-    fontFamily: -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif
-    fontSize: 34px
-    fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: -0.035em
-  body:
-    fontFamily: -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif
-    fontSize: 17px
-    fontWeight: 400
-    lineHeight: 1.47
-    letterSpacing: 0em
-  caption:
-    fontFamily: -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.47
-    letterSpacing: 0em
-rounded:
-  control: 14px
-  card: 16px
-  sheet: 24px
-spacing:
-  s1: 4px
-  s2: 8px
-  s3: 12px
-  s4: 16px
-  s6: 24px
-  s8: 32px
-components:
-  button-primary:
-    textColor: '{colors.button-text}'
-    rounded: '{rounded.control}'
-    padding: 8px 12px
-    height: 50px
-    backgroundColor: '{colors.accent}'
-    width: 100%
-  button-secondary:
-    textColor: '{colors.accent}'
-    rounded: '{rounded.control}'
-    padding: 8px 12px
-    height: 44px
-  portion:
-    width: 100%
-  group:
-    backgroundColor: '{colors.surface}'
-    textColor: '{colors.ink}'
-    rounded: '{rounded.card}'
-    padding: 16px
-  segment:
-    backgroundColor: '{colors.raised}'
-    textColor: '{colors.ink}'
----
+# CalcuBite design decisions
 
-## Overview
+The app is an everyday nutrition workspace for people looking up packaged foods and estimating home-cooked meals. The primary sequence is food entry → inspect the basis and uncertainty → adjust the amount eaten → log a meal → review the day.
 
-CalcuBite helps people check a meal estimate before saving it. The Apple Health influence shows in the left-aligned titles, inset groups and green activity ring.
+Ascent remains the visual direction: warm paper, lime navigation, lavender selections, magenta actions, dark crisp borders and strong type. Energy 3/5, rhythm 2/5, motion 1/5. The repeated app controls stay predictable; large promotional blocks no longer consume the mobile workspace. A persistent bottom navigation and 44 px controls keep the five core tools reachable.
 
-Keep the calories and serving controls in view together. A change in portion updates the numbers immediately so someone holding a phone at lunch can compare servings.
+Anti-slop review prioritized working controls, explicit empty/loading/error states, labeled macros, no invented nutrition data, source attribution and keyboard dialogs. Charts show reported grams and calculated macro energy proportions; incomplete information is not replaced with random scores or default percentages.
 
-## Colors
+Taste applies to the public landing page, consistent with its stated exclusion of dashboards and multi-step products. Landing intent: variance 6, motion 3, density 4. The warm editorial headline remains; the copy now explains the concrete lookup and diary workflow and limits offline claims to saved diary access. Existing launch links remain intact. The labeled example is illustrative rather than a live user diary.
 
-Use the light tokens on grouped gray and the dark variants on black. In dark mode, surface groups become charcoal and selected segments use raised gray. The admin page stays light. Reserve activity green for the ring and bars. Use accent green for text, active tabs and filled actions, with white button labels in light mode and black labels in dark mode. Pair each bar with its nutrient name and value.
+Reduced-motion CSS is honored. Native forms, buttons and the existing vanilla JavaScript stack remain. No new UI framework or build dependency was introduced.
 
-## Typography
+The modern app refinement uses Taste's contextual redesign principles while respecting its dashboard exclusion. App intent: variance 5, motion 2, density 4. Softer borders and smaller corners give the existing Ascent palette more breathing room. The result hierarchy is source and basis → overview → prominent energy value and labeled macros → detailed charts. The weekly report starts with logging coverage and logged-day averages, then a short review and three next steps. Missing days stay missing; partial logs cannot establish actual daily intake. No decorative imagery competes with the nutrition data.
 
-Use the system sans stack and tabular numerals. The landing headline grows from 42px to 60px at 800px. Keep app titles compact and use muted captions for units, target context and sources.
-
-## Layout
-
-On phones, place the sample photo beside the estimate, then show the weight slider and free scan action. At 800px the landing layout expands. Scan centers a labeled example plate above the mode selector and camera action. Search has its own tab. Reserve 76px plus the bottom safe area for the fixed tab bar and keep focused controls clear of it.
-
-## Elevation & Depth
-
-Separate inset rows with 0.5px lines. Give only the selected segment a small shadow. The tab bar uses a 90% surface tint and 18px backdrop blur. Dim the page behind decision sheets.
-
-## Shapes
-
-Use 16px corners for groups, 14px for actions and 24px upper corners with a grabber for mobile sheets. Keep touch targets at least 44px and primary actions at least 50px high. Use inline stroke icons and a 3px accent focus outline with 3px offset.
-
-## Components
-
-- The landing example scales the [FSSAI Oil Board example](https://ebaalnidan.ncpcr.gov.in/public/viewPdf/1751980271686d18ef6ef80_reg-sugar-and-oil-board.pdf#page=5) of 362 kcal per 100 g of samosa. The protein example assumes 5 g per 100 g. The existing generated samosa image in `plate.webp` and the embedded landing example illustrate the food. Its pictured weight is unknown. The preview never saves.
-- The camera shows a live feed. During analysis show one live status and Cancel. The server provides no stage timing.
-- Pair the calorie ring with three aligned macro rows. Half, Full, 1.5× and the slider scale the original scan as one draft. Show item calorie shares only when supplied. Add to diary saves the reviewed draft locally.
-- Diary shows daily progress and streaks. Dashboard opens on the week. Average logged days and show a chart from two logged days. Profile holds sign-in, personal targets and the pass.
-- Offer one free scan per device and network, then Rs 49 for 30 days with manual renewal. Accounts carry passes. Diaries stay on the device. Place ZapUPI above Razorpay. Preserve pending payments through network failures and keep verification and support available.
-
-## Do's and Don'ts
-
-Show final numbers immediately. Let the ring settle once in 300ms and skip the entrance on adjustments. Respect reduced motion. Avoid simulated progress, countdowns, automatic renewal claims and promises of unlimited scans. Keep recipe and serving uncertainty visible.
+Restored the earlier combined workspace at user request. Ratings use green for scores 7–10, amber for 4–below 7, red below 4, and neutral for missing scores. Text labels accompany colour; dark-theme tones remain readable.

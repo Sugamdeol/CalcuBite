@@ -18,14 +18,6 @@
   const paid=()=>user.expires_at>Date.now();
   function render(data){
     user=data;
-    const link=document.querySelector('#login-link');
-    document.querySelector('#scan-plan').textContent=paid()?'Your monthly pass is active.':
-      user.email?'Continue with a pass for Rs 49/month.':'1 free scan, then sign up for Rs 49/month.';
-    link.textContent=user.email?'Profile':'Log in';
-    link.onclick=()=>user.email?document.querySelector('[data-workspace="profile"]').click():open('login');
-    document.querySelector('#pass-date').textContent=paid()?
-      'Active until '+new Date(Number(user.expires_at)).toLocaleDateString('en-IN')+' · Renew manually':
-      user.expires_at?'Pass expired':'No active pass';
     button.disabled=!!user.email;
     button.textContent=user.email||'Log in';
     logout.hidden=!user.email;
@@ -34,11 +26,6 @@
   async function refresh(){render(await request('session'));}
   function view(action){
     mode=action;
-    form.querySelector('p').textContent=mode==='signup'?
-      'After 1 free scan, continue for Rs 49/month. Pass account se juda rahega.':
-      mode==='forgot'?'Enter your account email to request a reset link.':
-      mode==='reset'?'Choose a new password for your account.':
-      'Use your pass on any device. Your diary stays on this device.';
     const title={login:'Log in',signup:'Create account',forgot:'Send reset link',reset:'Save new password'}[mode];
     submit.textContent=form.querySelector('h2').textContent=title;
     email.parentElement.hidden=email.disabled=mode==='reset';
@@ -98,7 +85,6 @@
   };
   for(const b of form.querySelectorAll('[data-view]')) b.onclick=()=>view(b.dataset.view);
   form.querySelector('[data-close]').onclick=()=>dialog.close();
-  render({});
   button.onclick=()=>open('login');
   logout.onclick=async()=>{
     try{await request('logout');try{localStorage.removeItem('cb_pass');}catch{}render({});logout.textContent='Log out';}

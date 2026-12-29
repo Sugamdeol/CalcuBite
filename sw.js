@@ -1,5 +1,5 @@
-const CACHE = 'calcubite-v25-flow';
-const ASSETS = ['/','/index.html','/app.html','/flow.css?v=25','/viral.js?v=25','/core.js?v=25','/presentation.js?v=25','/workspace.js?v=25','/script.js?v=25','/auth.js?v=25','/plan.js?v=25','/account.js?v=25','/paid.js?v=25','/off.js?v=25','/diary.js?v=25','/onboarding.js?v=25','/vendor/zxing.min.js','/manifest.json'];
+const CACHE = 'calcubite-v26-original-ui';
+const ASSETS = ['/','/index.html','/app.html','/style.css?v=26','/ascent.css?v=26','/modern.css?v=26','/core.js?v=26','/presentation.js?v=26','/workspace.js?v=26','/script.js?v=26','/auth.js?v=26','/plan.js?v=26','/account.js?v=26','/paid.js?v=26','/off.js?v=26','/diary.js?v=26','/onboarding.js?v=26','/vendor/zxing.min.js','/manifest.json'];
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache => Promise.allSettled(ASSETS.map(path => cache.add(path)))));

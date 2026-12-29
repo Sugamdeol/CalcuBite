@@ -21,14 +21,14 @@
     },
     {
       icon: 'fa-user-gear',
-      title: 'Set your targets',
+      title: 'Make it yours (optional)',
       body: `
-        <p>All fields are optional. Select a goal to preview your daily target.</p>
+        <p>Tell us a little about yourself and CalcuBite will personalize ratings, advice and your daily calorie target. Skip anything you like.</p>
         <div class="onb-form">
           <div class="onb-row">
             <div class="form-group"><label for="onb-age">Age</label><input type="number" id="onb-age" min="10" max="100" placeholder="e.g. 25"></div>
             <div class="form-group"><label for="onb-sex">Sex</label>
-              <select id="onb-sex"><option value="">Prefer to skip</option><option value="male">Male</option><option value="female">Female</option></select>
+              <select id="onb-sex"><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option></select>
             </div>
           </div>
           <div class="onb-row">
@@ -39,7 +39,7 @@
             <select id="onb-goal">
               <option value="">No specific goal</option>
               <option value="lose-weight">Lose weight</option>
-              <option value="maintain">Maintain weight</option>
+              <option value="maintain">Stay healthy / maintain</option>
               <option value="gain-muscle">Build muscle</option>
             </select>
           </div>
@@ -63,7 +63,7 @@
           <li><i class="fas fa-mobile-screen"></i> <strong>Installable</strong> — add to your home screen for the full app feel</li>
           <li><i class="fas fa-wifi"></i> <strong>Works offline</strong> — the app itself loads without internet</li>
         </ul>
-        <p class="onb-go">You can adjust your targets in Profile.</p>`
+        <p class="onb-go">Scan your first food now</p>`
     }
   ];
 
@@ -98,44 +98,12 @@
       iconEl.className = 'fas ' + s.icon;
       titleEl.textContent = s.title;
       bodyEl.innerHTML = s.body;
-      skipBtn.textContent=step===2?'Close':'Skip';
-      overlay.scrollTop=0;
-      dotsEl.setAttribute('aria-label', 'Step '+(step+1)+' of '+STEPS.length);
-      titleEl.after(dotsEl);
-      const goal = bodyEl.querySelector('#onb-goal');
-      if (goal) {
-        const profile = window.auth?.getHealth?.() || {};
-        const fields = {age:'age',sex:'sex',height:'heightCm',weight:'weightKg',goal:'goal',diet:'dietary'};
-        const field = key => bodyEl.querySelector('#onb-'+key);
-        for (const [key,name] of Object.entries(fields)) field(key).value = profile[name] ?? '';
-        goal.hidden=true;
-        const cards=document.createElement('div');
-        cards.className='goals';
-        const preview=document.createElement('output');
-        goal.after(cards,preview);
-        for(const option of goal.options){
-          const button=document.createElement('button');
-          button.textContent=option.text;
-          button.value=option.value;
-          button.onclick=()=>{goal.value=button.value; update();};
-          cards.append(button);
-        }
-        function update(){
-          for(const b of cards.children) b.setAttribute('aria-pressed',b.value===goal.value);
-          const values={...profile};
-          for(const [key,name] of Object.entries(fields)) values[name]=field(key).value;
-          const target=diary.computeTargets(values);
-          preview.textContent=(target.basedOnProfile?'Estimated':'Default')+' target · '+target.calories+' kcal/day';
-        }
-        bodyEl.oninput=update;
-        update();
-      }
       dotsEl.innerHTML = STEPS.map((_, i) => `<span class="onb-dot ${i === step ? 'active' : ''}"></span>`).join('');
       backBtn.style.display = step === 0 ? 'none' : 'inline-flex';
       nextBtn.innerHTML = step === STEPS.length - 1
-        ? '<i class="fas fa-camera"></i> Done'
+        ? '<i class="fas fa-camera"></i> Start Scanning'
         : 'Next <i class="fas fa-arrow-right"></i>';
-      skipBtn.style.display = 'block';
+      skipBtn.style.display = step === STEPS.length - 1 ? 'none' : 'block';
     }
 
     function collectProfile() {
@@ -151,20 +119,20 @@
       if (sex) health.sex = sex;
       if (isFinite(height)) health.heightCm = height;
       if (isFinite(weight)) health.weightKg = weight;
-      if (goal !== undefined) health.goal = goal;
+      if (goal) health.goal = goal;
       if (diet) health.dietary = diet; // must match auth.js / script.js key
       if (Object.keys(health).length) {
-        try { window.auth.updateProfile({ health: { ...window.auth.getHealth(), ...health } }); } catch (e) { /* non-critical */ }
+        try { window.auth.updateProfile({ health }); } catch (e) { /* non-critical */ }
       }
     }
 
     function finish() {
       collectProfile();
       localStorage.setItem(FLAG, '1');
-      overlay.remove();
-      document.getElementById('profile-link').click();
+      overlay.classList.add('closing');
+      setTimeout(() => overlay.remove(), 350);
       if (window.diary) window.diary.renderTodayStrip(); // refresh targets with new profile
-
+      if (window.cbToast) window.cbToast('Welcome to CalcuBite!');
     }
 
     nextBtn.addEventListener('click', () => {
@@ -174,15 +142,25 @@
       render();
     });
     backBtn.addEventListener('click', () => { if (step > 0) { step--; render(); } });
-    skipBtn.addEventListener('click', () => overlay.remove());
+    skipBtn.addEventListener('click', finish);
 
     render();
     return overlay;
   }
 
-  document.getElementById('guide').onclick = () => {
-    if (!document.getElementById('onboarding-overlay')) buildOverlay();
-  };
+  document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem(FLAG)) return;
+    // Demo deep link (?demo=dal/dosa/chai): no overlay at all.
+    if (new URLSearchParams(location.search).get('demo')) return;
+    // Defer until the first result lands (or 60 s, whichever first),
+    // so a first-time visitor gets value before a form.
+    const started = Date.now();
+    const tick = () => {
+      if (document.getElementById('results')?.style.display === 'block' || Date.now() - started > 60000) { buildOverlay(); return; }
+      setTimeout(tick, 2000);
+    };
+    setTimeout(tick, 400);
+  });
 
   window.onboarding = { reset: () => localStorage.removeItem(FLAG) };
 })();

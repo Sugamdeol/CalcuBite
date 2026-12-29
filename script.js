@@ -49,12 +49,7 @@ async function verifyFreeScan(sitekey) {
   });
   const dialog=document.createElement('dialog');
   const box=document.createElement('div');
-  dialog.setAttribute('aria-label','Verify your scan');
-  const close = document.createElement('button');
-  close.className = 'close';
-  close.textContent = 'Close';
-  close.onclick = () => dialog.dispatchEvent(new Event('cancel'));
-  dialog.append(close,box);
+  dialog.append(box);
   document.body.append(dialog);
   dialog.showModal();
   let widget;
@@ -228,9 +223,6 @@ tabButtons.forEach(button => {
 
 // Camera initialization
 async function initCamera() {
-  // Clear a previous upload before a new camera request, including denied requests.
-  canvas.style.display = retakeBtn.style.display = captureBtn.style.display = 'none';
-  cameraPermissionDiv.style.display = errorDiv.style.display = 'none';
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is unavailable. Upload a photo instead.');
     stream = await navigator.mediaDevices.getUserMedia({
@@ -253,7 +245,7 @@ async function initCamera() {
   } catch (err) {
     isCameraOn = false;
     stream = null;
-    toggleCameraBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Open camera</span>';
+    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Turn On Camera</span>';
     captureBtn.style.display = 'none';
     if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
       cameraPermissionDiv.style.display = 'block';
@@ -261,7 +253,7 @@ async function initCamera() {
       errorDiv.textContent = 'Camera access was denied. Please enable camera permissions to use this feature.';
     } else {
       errorDiv.style.display = 'block';
-      errorDiv.textContent = 'Camera unavailable. Upload a photo or use Search to describe your meal.';
+      errorDiv.textContent = 'Error accessing camera: ' + err.message;
     }
     video.style.display = 'none';
     return false;
@@ -281,7 +273,7 @@ toggleCameraBtn.addEventListener('click', async () => {
     video.srcObject = null;
     cameraContainer.style.display = 'none';
     isCameraOn = false;
-    toggleCameraBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Open camera</span>';
+    toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Turn On Camera</span>';
   }
 });
 
@@ -350,7 +342,7 @@ fileInput.addEventListener('change', async e => {
           stream.getTracks().forEach(track => track.stop());
         }
         isCameraOn = false;
-        toggleCameraBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><span>Open camera</span>';
+        toggleCameraBtn.innerHTML = '<i class="fas fa-camera"></i><span>Turn On Camera</span>';
       }
       
       cameraContainer.style.display = 'block';
@@ -372,10 +364,6 @@ fileInput.addEventListener('change', async e => {
           loadingDiv.style.display = 'block';
           await analyzeImage(base64Image);
         } catch (err) {
-          if (err.name === 'AbortError') {
-            cameraContainer.style.display = 'none';
-            return;
-          }
           errorDiv.style.display = 'block';
           errorDiv.textContent = friendlyAiError(err);
           loadingDiv.style.display = 'none';
@@ -1034,14 +1022,9 @@ function displayResults(data) {
     });
   }
 
-  window.dispatchEvent(new CustomEvent('cb-result', { detail: original }));
   // First result landed: record a streak day and offer install (once).
   if (window.cbViral && window.cbViral.recordScanDay) window.cbViral.recordScanDay();
   if (typeof showInstallBanner === 'function') showInstallBanner();
-}
-
-function chartToken(name) {
-  return getComputedStyle(document.body).getPropertyValue('--' + name).trim();
 }
 
 function createNutritionChart(data) {
@@ -1057,8 +1040,8 @@ function createNutritionChart(data) {
   const ink = getComputedStyle(document.body).getPropertyValue('--text-primary').trim();
   chartInstance = new Chart(chartEl.getContext('2d'), {
     type:'bar',
-    data:{ labels:entries.map(([key]) => key[0].toUpperCase()+key.slice(1)), datasets:[{label:'Grams',data:entries.map(([,value])=>value),backgroundColor:chartToken('accent'),borderColor:ink,borderWidth:2}] },
-    options:{ responsive:true, maintainAspectRatio:false, animation:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:ink},grid:{display:false}},y:{beginAtZero:true,ticks:{color:ink},title:{display:true,text:'Grams',color:ink}}} }
+    data:{ labels:entries.map(([key]) => key[0].toUpperCase()+key.slice(1)), datasets:[{label:'Grams',data:entries.map(([,value])=>value),backgroundColor:['#E854B6','#CBB7FF','#D7FE3F','#CBB7FF'],borderColor:'#171717',borderWidth:2}] },
+    options:{ responsive:true, maintainAspectRatio:false, animation:matchMedia('(prefers-reduced-motion: reduce)').matches ? false : {duration:200}, plugins:{legend:{display:false}}, scales:{x:{ticks:{color:ink},grid:{display:false}},y:{beginAtZero:true,ticks:{color:ink},title:{display:true,text:'Grams',color:ink}}} }
   });
 }
 
@@ -1080,11 +1063,11 @@ function createFoodProfileChart(data) {
   if (typeof Chart === 'undefined') { section.style.display='block'; canvas.style.display='none'; return; }
   canvas.style.display='block'; section.style.display='block';
   const ink = getComputedStyle(document.body).getPropertyValue('--text-primary').trim();
-  const color = chartToken('accent');
+  const color = score === null ? '#888888' : score >= 7 ? '#18743B' : score >= 4 ? '#B17A17' : '#BA2828';
   window.cbFoodProfileChartInstance = new Chart(canvas.getContext('2d'), {
     type:'radar',
     data:{labels,datasets:[{label:'Available profile values',data:values,borderColor:color,backgroundColor:color+'20',pointBackgroundColor:color,pointRadius:5,borderWidth:2,spanGaps:false,fill:false}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{r:{min:0,max:10,ticks:{stepSize:2,color:ink,backdropColor:'transparent'},pointLabels:{color:ink,font:{size:12}},grid:{color:ink+'30'},angleLines:{color:ink+'30'}}}}
+    options:{responsive:true,maintainAspectRatio:false,animation:matchMedia('(prefers-reduced-motion: reduce)').matches ? false : {duration:200},plugins:{legend:{display:false}},scales:{r:{min:0,max:10,ticks:{stepSize:2,color:ink,backdropColor:'transparent'},pointLabels:{color:ink,font:{size:12}},grid:{color:ink+'30'},angleLines:{color:ink+'30'}}}}
   });
 }
 
@@ -1116,16 +1099,16 @@ function createMacronutrientChart(data) {
       datasets: [{
         data: [macroRatio.protein, macroRatio.carbs, macroRatio.fat],
         backgroundColor: [
-          chartToken('accent'), chartToken('ink'), chartToken('line')
+          '#E854B6', '#CBB7FF', '#D7FE3F'
         ],
         borderColor: [
-          chartToken('paper'), chartToken('paper'), chartToken('paper')
+          '#171717', '#171717', '#171717'
         ],
         borderWidth: 1
       }]
     },
     options: {
-      animation: false, responsive: true,
+      responsive: true,
       maintainAspectRatio: false,
       plugins: {
         legend: {
@@ -1264,7 +1247,7 @@ function showDashboard(focusReport = false) {
         <div class="modal-content">
           <div class="modal-header">
             <h2><i class="fas fa-tachometer-alt"></i> Your Dashboard</h2>
-            <span class="close-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></span>
+            <span class="close-modal">&times;</span>
           </div>
           <div class="modal-body">
             <div class="dashboard-content">
@@ -1278,7 +1261,7 @@ function showDashboard(focusReport = false) {
                 <div class="dashboard-stats">
                   <div class="stat-card">
                     <div class="stat-icon">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>
+                      <i class="fas fa-camera"></i>
                     </div>
                     <div class="stat-data">
                       <h4>Total Scans</h4>
@@ -1547,8 +1530,8 @@ function updateDashboardUI() {
         goalCard.innerHTML = `
           <div class="goal-header">
             <h4><i class="fas fa-${goalIcon}"></i> ${goal.goal_type}</h4>
-            <button class="delete-goal" aria-label="Remove goal" data-id="${goal.id}">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+            <button class="delete-goal" data-id="${goal.id}">
+              <i class="fas fa-times"></i>
             </button>
           </div>
           <div class="goal-details">
@@ -1616,7 +1599,7 @@ function showAddGoalModal() {
       <div class="modal-content">
         <div class="modal-header">
           <h2><i class="fas fa-plus-circle"></i> Add Health Goal</h2>
-          <span class="close-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></span>
+          <span class="close-modal">&times;</span>
         </div>
         <div class="modal-body">
           <form id="add-goal-form">
@@ -1744,8 +1727,10 @@ if (dashboardLink) {
 }
 
 // Theme toggle functionality
-const ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>';
-const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z"/></svg>';
+// Inline SVGs (Font Awesome Free 6.4.0, CC BY 4.0), same art as app.html:
+// the toggle must keep working even if the icon CDN fails.
+const ICON_SUN = '<svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></svg>';
+const ICON_MOON = '<svg viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path fill="currentColor" d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>';
 function toggleTheme() {
   const body = document.body;
   const themeToggle = document.getElementById('theme-toggle');
@@ -1767,7 +1752,7 @@ function toggleTheme() {
 // Create scan history chart
 function createScanHistoryChart() {
   const chartCanvas = document.getElementById('scan-history-chart');
-  if (!chartCanvas || typeof Chart === 'undefined') return;
+  if (!chartCanvas) return;
   
   // Check if chart instance exists and destroy it
   if (window.scanHistoryChart) {
@@ -1817,15 +1802,15 @@ function createScanHistoryChart() {
           datasets: [{
             label: 'Scans',
             data: data,
-            backgroundColor: chartToken('wash'),
-            borderColor: chartToken('accent'),
+            backgroundColor: 'rgba(79, 70, 229, 0.2)',
+            borderColor: 'rgba(79, 70, 229, 1)',
             tension: 0.4,
             fill: true,
-            pointBackgroundColor: chartToken('accent'),
+            pointBackgroundColor: 'rgba(79, 70, 229, 1)',
           }]
         },
         options: {
-          animation: false, responsive: true,
+          responsive: true,
           maintainAspectRatio: false,
           plugins: {
             legend: {
@@ -2075,7 +2060,7 @@ function showInstallBanner() {
       <button id="install-later">Later</button>
       <button id="install-now" class="primary-button">Install</button>
     </div>
-    <button id="close-install-banner" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+    <button id="close-install-banner" aria-label="Close"><i class="fas fa-times"></i></button>
   `;
   
   document.body.appendChild(banner);
