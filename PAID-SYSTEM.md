@@ -1,6 +1,6 @@
 # CalcuBite monthly subscriptions
 
-1 free scan, then Rs 99/month on this device. The browser and server share `plan.js`. Static prices are checked by tests. Only the server sets the order amount.
+1 free scan, then Rs 49/month on this device. The browser and server share `plan.js`. Static prices are checked by tests. Only the server sets the order amount.
 
 Manual renewal is ready through the app badge or expired-pass checkout. ZapUPI QR comes first with Razorpay below. Razorpay auto-debit subscriptions are NOT enabled (no subscription keys). Enabling auto-debit later requires a Razorpay Subscriptions plan, keys and integration.
 
@@ -30,7 +30,7 @@ Each verified payment adds 30 days from the later of server payment confirmation
 
 ## Operations
 
-Open `/bosshere` directly. The static shell contains no records. The API requires a four-hour signed HttpOnly session. Sign out after use. Grant 30 days using the device ID shown in checkout. Grant preserves an active term. Extend adds 30 days from expiry or now if expired. Subscribers show renewal dates and status. MRR is active devices × Rs 99, including grants. The next checkout recovers the pass through the device header. Revoke rotates the pass ID and disables it. Old paid callbacks cannot reactivate it. A remaining introductory scan still applies. The dashboard counts accepted requests, including paid requests.
+Open `/bosshere` directly. The static shell contains no records. The API requires a four-hour signed HttpOnly session. Sign out after use. Grant 30 days using the device ID shown in checkout. Grant preserves an active term. Extend adds 30 days from expiry or now if expired. Subscribers show renewal dates and status. MRR is active devices × Rs 49, including grants. The next checkout recovers the pass through the device header. Revoke rotates the pass ID and disables it. Old paid callbacks cannot reactivate it. A remaining introductory scan still applies. The dashboard counts accepted requests, including paid requests.
 
 Treat the device ID as private. Anyone with a copy can restore that device's pass. Clearing browser storage loses access. A new ID, cleared cookies and a different IP can evade the introductory limit. No hardware identity or account recovery is provided. Apply edge rate limits to login, checkout and analysis. In-process limits are per instance. The dashboard reads all rows and is intended for small volumes.
 

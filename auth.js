@@ -183,7 +183,7 @@ function updateUIForUser() {
       userAvatarElem.textContent = initial;
     }
   }
-  if (userTierElem) userTierElem.textContent = 'Rs 99/month';
+  if (userTierElem) userTierElem.textContent = 'Rs 49/month';
   if (userProfileElem) userProfileElem.style.display = 'flex';
 }
 

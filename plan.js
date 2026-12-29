@@ -1,5 +1,5 @@
 (() => {
-  const PRICE_INR = 99;
+  const PRICE_INR = 49;
   const plan = Object.freeze({
     PRICE_INR, PASS_DAYS: 30, FREE_SCANS: 1,
     PLAN_LABEL: `Rs ${PRICE_INR}/month`,
