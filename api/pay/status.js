@@ -2,6 +2,7 @@ const {endpoint,validDevice}=require('../_lib/config');
 const store=require('../_lib/store');
 const pay=require('../_lib/pay');
 module.exports=endpoint('GET',async(req,res)=>{
+  if(require('../_lib/config').FREE) return res.json({free:true,paid:true});
   const id=req.query.order_id;
   const user=await require('../_lib/account').account(req);
   const device=user?.id||req.headers['x-device-id'];

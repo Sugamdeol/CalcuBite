@@ -1,4 +1,4 @@
-const CACHE = 'calcubite-v26-original-ui';
+const CACHE = 'calcubite-v27-free';
 const ASSETS = ['/','/index.html','/app.html','/style.css?v=26','/ascent.css?v=26','/modern.css?v=26','/core.js?v=26','/presentation.js?v=26','/workspace.js?v=26','/script.js?v=26','/auth.js?v=26','/plan.js?v=26','/account.js?v=26','/paid.js?v=26','/off.js?v=26','/diary.js?v=26','/onboarding.js?v=26','/vendor/zxing.min.js','/manifest.json'];
 self.addEventListener('install', event => {
   self.skipWaiting();

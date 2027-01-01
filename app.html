@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CalcuBite | Food Analysis Assistant</title>
-    <meta name="description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
+    <meta name="description" content="Estimate meal nutrition and keep a food diary. Free for everyone, no account needed to scan.">
     <meta name="keywords" content="food analysis, nutrition, food scanner, ingredient analysis, health, diet">
     <meta property="og:title" content="CalcuBite | Food Analysis Assistant">
-    <meta property="og:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
+    <meta property="og:description" content="Estimate meal nutrition and keep a food diary. Free for everyone, no account needed to scan.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://calcubite.vercel.app/app.html">
     <link rel="canonical" href="https://calcubite.vercel.app/app.html">
@@ -17,7 +17,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CalcuBite | Food Analysis Assistant">
-    <meta name="twitter:description" content="Estimate meal nutrition and keep a food diary. 1 free scan, then Rs 49/month with an account.">
+    <meta name="twitter:description" content="Estimate meal nutrition and keep a food diary. Free for everyone, no account needed to scan.">
     <meta name="twitter:image" content="https://calcubite.vercel.app/og-image.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="manifest" href="/manifest.json">
@@ -65,7 +65,7 @@
                 </div>
                 <div class="user-menu">
                     <button type="button" class="feature-badge" id="pass-badge">
-                        <i class="fas fa-bolt" aria-hidden="true"></i> <span>1 free scan · Rs 49/month</span>
+                        <i class="fas fa-bolt" aria-hidden="true"></i> <span>Free for everyone</span>
                     </button>
                     <div class="user-profile" id="user-profile">
                         <span id="user-avatar" aria-hidden="true">G</span>
@@ -91,7 +91,7 @@
           <form method="dialog">
             <button type="button" data-close aria-label="Close account form">Close</button>
             <h2 id="account-title">Log in</h2>
-            <p>Login karo. Your pass stays with your account across browsers. Try 1 scan free, then Rs 49/month. Your diary stays on this device.</p>
+            <p>Login karo if you want an account. Scanning is free for everyone, with or without login. Your diary stays on this device.</p>
             <label>Email<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
             <label>Password · 8 characters minimum<input type="password" name="password" required minlength="8" maxlength="256" autocomplete="current-password"></label>
             <button type="submit">Log in</button>
@@ -168,7 +168,7 @@
                                 <button type="button" class="sample-chip" data-query="masala dosa">Masala dosa</button>
                                 <button type="button" class="sample-chip" data-query="masala chai">Masala chai</button>
                             </div>
-                            <div class="scan-prompt"><div class="scan-frame" aria-hidden="true"><i class="fas fa-utensils"></i><span>+</span></div><p class="eyebrow">01 / SCAN · SNAP · SEARCH</p><h3>What's on your plate?</h3><p>Use your camera, upload a photo, or type your meal above.</p><small>Try 1 scan free. Then create an account and subscribe for Rs 49/month. Meal photo results are estimates. Barcode data comes from Open Food Facts.</small></div>
+                            <div class="scan-prompt"><div class="scan-frame" aria-hidden="true"><i class="fas fa-utensils"></i><span>+</span></div><p class="eyebrow">01 / SCAN · SNAP · SEARCH</p><h3>What's on your plate?</h3><p>Use your camera, upload a photo, or type your meal above.</p><small>Scan free, as many meals as you like. No account needed to scan. Meal photo results are estimates. Barcode data comes from Open Food Facts.</small></div>
                             <div class="camera-container">
                                 <video id="video" autoplay playsinline></video>
                                 <canvas id="canvas"></canvas>
@@ -316,7 +316,7 @@
                                 <div id="ai-assistant-container" class="ai-assistant">
                                     <div class="assistant-header">
                                         <h3><i class="fas fa-comment-dots"></i> Food questions</h3>
-                                        <span class="status-badge">Rs 49/month</span>
+                                        <span class="status-badge">Free</span>
                                     </div>
                                     
                                     <div id="ai-chat-container" class="chat-messages">

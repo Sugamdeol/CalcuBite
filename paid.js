@@ -18,6 +18,7 @@
 
   let active;
   function checkout(returnId,renew=false) {
+    if(config.FREE) return Promise.resolve(true);
     if(active) return active;
     active = openSheet(returnId,renew).finally(()=>{active=null});
     return active;
@@ -178,9 +179,9 @@
     });
   }
   const badge=document.querySelector('#pass-badge');
-  badge.onclick=()=>checkout(null,true);
-  if(storage.get('cb_pass')) badge.querySelector('span').textContent='Renew · '+config.PLAN_LABEL;
+  badge.onclick=()=>{ if(!config.FREE) checkout(null,true); };
+  badge.querySelector('span').textContent=config.FREE?'Free for everyone':storage.get('cb_pass')?'Renew · '+config.PLAN_LABEL:badge.querySelector('span').textContent;
   const id=new URLSearchParams(location.search).get('order_id');
-  window.cbPaid={config,headers,checkout,ready:id?checkout(id):Promise.resolve()};
+  window.cbPaid={config,headers,checkout,ready:id&&!config.FREE?checkout(id):Promise.resolve()};
   if(id) history.replaceState(null,'',location.pathname);
 })();

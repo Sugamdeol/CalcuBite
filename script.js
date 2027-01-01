@@ -79,13 +79,14 @@ async function scanRequest(payload,signal,route=AI_PROXY_URL) {
       scanSession={...await session.json(),until:Date.now()+540000};
     }
     headers['X-Session-Token']=scanSession.sessionToken;
-    if(scanSession.siteKey&&!headers['X-Pass-Token']&&!window.cbAccount.paid())
+    if(!window.cbPlan?.FREE&&scanSession.siteKey&&!headers['X-Pass-Token']&&!window.cbAccount.paid())
       headers['X-Turnstile-Token']=await verifyFreeScan(scanSession.siteKey);
     const res=await window.cb.fetchWithTimeout(route,{
       method:'POST',headers,body:JSON.stringify(payload),signal
     },105000);
     if(res.status===401) scanSession=null;
     if(res.status===402){
+      if(window.cbPlan?.FREE) throw Error('Scan unavailable. Please try again.');
       if(attempt || !await window.cbPaid.checkout()) throw new DOMException('Cancelled','AbortError');
       continue;
     }
@@ -1283,7 +1284,7 @@ function showDashboard(focusReport = false) {
                     </div>
                     <div class="stat-data">
                       <h4>Access</h4>
-                      <p id="dashboard-scans-remaining">Rs 49/month</p>
+                      <p id="dashboard-scans-remaining">Free for everyone</p>
                     </div>
                   </div>
                 </div>
@@ -1416,7 +1417,7 @@ function updateDashboardUI() {
   const lastScanEl = document.getElementById('dashboard-last-scan');
   
   if (totalScansEl) totalScansEl.textContent = userDashboardData.scans?.length || 0;
-  if (scansRemainingEl) scansRemainingEl.textContent = 'Rs 49/month';
+  if (scansRemainingEl) scansRemainingEl.textContent = 'Free for everyone';
   
   // Last scan date
   if (lastScanEl) {

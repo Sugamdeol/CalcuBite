@@ -3,6 +3,7 @@ const {account}=require('../_lib/account');
 const store=require('../_lib/store');
 const pay=require('../_lib/pay');
 module.exports=post(async(req,res)=>{
+  if(require('../_lib/config').FREE) return res.json({free:true,paid:true});
   const user=await account(req);
   if(!user) return res.status(401).json({loginRequired:true});
   const deviceId=user.id;

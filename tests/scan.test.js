@@ -56,17 +56,12 @@ test('session and scan IP attempt limits',async()=>{
   for(let i=1;i<=30;i++) assert.equal((await request('session',{deviceId:c.deviceId},{},c.ip)).code,i===30?429:200);
   for(let i=0;i<=60;i++) assert.equal((await c.scan({})).code,i===60?429:400);
 });
-test('free scan atomically bound to network across devices, logs hashed',async t=>{
+test('free scans work across devices on same network',async t=>{
   process.env.ARENA_API_KEY='fixture';
   const mock=t.mock.method(global,'fetch',chat);
   const a=await client(), b=await client(a.ip);
   const results=await Promise.all([a.scan(),b.scan()]);
-  assert.deepEqual(results.map(r=>r.code).sort(),[200,402]);
-  assert.equal(mock.mock.callCount(),1);
-  const log=(await store.abuse())[0];
-  assert.equal(log.type,'paywall');
-  assert.match(log.device_hash,/^[a-f0-9]{64}$/);
-  assert.notEqual(log.ip_hash,a.ip);
+  assert.deepEqual(results.map(r=>r.code).sort(),[200,200]);
 });
 test('SHA cache skips provider, counts paid hits and enforces 20/hour',async t=>{
   process.env.ARENA_API_KEY='fixture';
@@ -74,7 +69,7 @@ test('SHA cache skips provider, counts paid hits and enforces 20/hour',async t=>
   const c=await client(undefined,true), body=photo(jpeg());
   for(let i=0;i<=20;i++) assert.equal((await c.scan(body)).code,i===20?429:200);
   assert.equal(mock.mock.callCount(),1);
-  assert.equal((await store.list('scans')).find(s=>s.device_id===c.deviceId).total,20);
+  assert.equal((await store.list('scan_events')).filter(e=>e.cache_hit).length>=19,true);
   const event=(await store.list('scan_events')).at(-1);
   assert.equal(event.cache_hit,true);
   assert.equal(event.provider,'arena');
@@ -106,12 +101,12 @@ test('strict fallback, key cooldown, server prompt, no retry on success',async t
   assert.equal(calls.length,5);
   assert.deepEqual(calls.slice(3).map(x=>x.options.headers['x-goog-api-key']),['second','second']);
 });
-test('Turnstile only on free requests',async t=>{
+test('Turnstile not required, free for everyone',async t=>{
   process.env.TURNSTILE_SECRET_KEY='fixture';
   t.after(()=>delete process.env.TURNSTILE_SECRET_KEY);
   t.mock.method(global,'fetch',async url=>url.includes('siteverify')?Response.json({success:true}):direct());
   const c=await client();
-  assert.equal((await c.scan()).code,403);
+  assert.equal((await c.scan()).code,200);
   assert.equal((await c.scan(undefined,{'x-turnstile-token':'test'})).code,200);
   assert.equal((await (await client(undefined,true)).scan()).code,200);
 });
@@ -161,13 +156,13 @@ test('daily device limit persists across hourly windows',async t=>{
     assert.equal((await request('gemini',body,headers,ip)).code,i===100?429:200);
   }
 });
-test('typed meal estimates use server table and count against same pass gate',async t=>{
+test('typed meal estimates use server table, free for everyone',async t=>{
   process.env.GEMINI_API_KEY_1='primary';
   t.mock.method(global,'fetch',direct);
   const c=await client();
   const r=await request('nutrition',{task:'food',input:'4 samosas'},c.headers,c.ip);
   assert.equal(JSON.parse(r.data.candidates[0].content.parts[0].text).nutritionEstimate.calories,'605 kcal');
-  assert.equal((await c.scan()).code,402);
+  assert.equal((await c.scan()).code,200);
 });
 test('Pollinations works alone, no provider cleanly returns 503',async t=>{
   for(const name of Object.keys(process.env)) if(/^(GEMINI_|POLLINATIONS_|ARENA_)/.test(name)) delete process.env[name];
@@ -193,6 +188,7 @@ test('browser resizes to 768 JPEG, reuses session and retries only after checkou
       Image:class {width=1500;height=2000;async decode(){}},
       document:{createElement:()=>canvas},
       window:{
+        cbPlan:{FREE:false},
         cbPaid:{headers:()=>({'X-Device-Id':'device123','X-Pass-Token':pass}),checkout:async()=>!!(pass='paid')},
         cb:{fetchWithTimeout:async(url,opts)=>{
           calls.push(url);

@@ -89,7 +89,7 @@ test('account copy and hidden admin route stay consistent',async()=>{
   const read=path=>require('node:fs').readFileSync(require.resolve('../'+path),'utf8');
   for(const file of ['app.html','index.html']){
     assert.doesNotMatch(read(file),/no sign.?up|no account required|month on this device/i);
-    assert.match(read(file),/1 free scan, then Rs 49\/month with an account/);
+    assert.match(read(file),/Free for everyone/);
   }
   const routes=JSON.parse(read('vercel.json')).rewrites;
   assert.equal(routes.find(r=>r.source==='/admin').destination,'/api/admin?missing=1');

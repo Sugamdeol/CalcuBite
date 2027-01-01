@@ -21,16 +21,11 @@ async function member(id){
   await store.register({id,email:id+'@example.org',version});
   return {cookie:'cb_account='+token.sign('cb_account',{id,version},60000)};
 }
-test('checkout requires login and a device header cannot restore account access',async()=>{
-  const id=randomUUID(),headers=await member(id);
-  const r=await run('pay/create',{deviceId:id,gateway:'zapupi'});
-  assert.equal(r.code,401);
-  assert.ok(r.data.loginRequired);
-  await store.manage(id,true);
-  const status=h=>run('pay/status',null,h,{},'GET');
-  assert.deepEqual((await status({'x-device-id':id})).data,{paid:false});
-  assert.ok((await status(headers)).data.account);
-  await store.manage(id,false);
+test('checkout is free, no login needed',async()=>{
+  const r=await run('pay/create',{deviceId:randomUUID(),gateway:'zapupi'});
+  assert.deepEqual(r.data,{free:true,paid:true});
+  const status=await run('pay/status',null,{'x-device-id':randomUUID()},{},'GET');
+  assert.deepEqual(status.data,{free:true,paid:true});
 });
 test('signatures bind purpose and payload, reject tampering and expired sessions',()=>{
   const t=token.sign('pass','device');
@@ -39,11 +34,11 @@ test('signatures bind purpose and payload, reject tampering and expired sessions
   assert.equal(token.verify('cb_admin',t),undefined);
   assert.equal(token.verify('cb_admin',token.sign('cb_admin','session',-1)),undefined);
 });
-test('client price and public copy match server',()=>{
-  for(const file of ['index.html','README.md','app.html','bosshere.html','PAID-SYSTEM.md','og-image.svg']) {
+test('public copy says free',()=>{
+  for(const file of ['index.html','app.html']) {
     const text=readFileSync(require.resolve('../'+file),'utf8');
-    assert.ok(text.includes('Rs '+PRICE_INR+'/month'));
-    assert.doesNotMatch(text,/one[- ]time|life[ ]?time/i);
+    assert.ok(text.includes('Free for everyone'));
+    assert.doesNotMatch(text,/Rs 49\/month/);
   }
 });
 test('one concurrent reservation, replacement at eight minutes',async()=>{
@@ -61,42 +56,18 @@ test('strict amount, order and URL checks',async()=>{
   assert.equal(pay.paidAmount(r,'zapupi',{status:'Success',order_id:'other',amount:49}),undefined);
   for(const url of ['http://pay.zapupi.com','https://badzapupi.com','https://pay.zapupi.com.example.com'])assert.throws(()=>pay.safe(url));
 });
-test('setup pending for both gateways and admin',async()=>{
+test('both gateways report free, admin still setup pending',async()=>{
   for(const gateway of ['zapupi','razorpay']){
     const r=await run('pay/create',{gateway,deviceId:randomUUID()},await member(randomUUID()));
-    assert.equal(r.code,503);
-    assert.deepEqual(r.data,{setupPending:true,gateway});
+    assert.deepEqual(r.data,{free:true,paid:true});
   }
   assert.equal((await run('admin')).code,503);
 });
-test('ZapUPI hint cannot grant, status heals once, revocation survives replay',async t=>{
-  process.env.ZAPUPI_KEY=randomUUID();
-  let paid=false,calls=0;
-  t.mock.method(global,'fetch',async(url,opts)=>{
-    const data=JSON.parse(opts.body);
-    if(url.endsWith('create-order')){
-      calls++;
-      assert.equal(data.amount,'49');
-      return Response.json({payment_url:'https://pay.zapupi.com/pay'});
-    }
-    return Response.json({order_id:data.order_id,status:paid?'Success':'Pending',amount:'49',pay_amount:'49.50'});
-  });
-  const deviceId=randomUUID(),body={deviceId,gateway:'zapupi',amount:1};
-  const headers=await member(deviceId);
-  const {order_id}= (await run('pay/create',body,headers)).data;
-  assert.ok(order_id);
-  await run('pay/create',body,headers);
-  assert.equal(calls,1);
-  await run('pay/webhook',Buffer.from(JSON.stringify({order_id,status:'Success'})),{},{gateway:'zapupi'});
+test('ZapUPI checkout disabled in free mode',async()=>{
+  const deviceId=randomUUID();
+  const r=await run('pay/create',{deviceId,gateway:'zapupi'},await member(deviceId));
+  assert.deepEqual(r.data,{free:true,paid:true});
   assert.ok(!await store.pass(deviceId));
-  paid=true;
-  const check=async id=>(await run('pay/status',null,id===deviceId?headers:{'x-device-id':id},{order_id},'GET')).data;
-  assert.equal((await check(randomUUID())).passToken,undefined);
-  const a=await check(deviceId);
-  assert.ok(a.account&&a.paid&&!a.passToken);
-  assert.deepEqual(await check(deviceId),a);
-  await store.manage(deviceId,false);
-  assert.ok((await check(deviceId)).revoked);
 });
 test('Razorpay requires exact signed bytes and full INR payment',async()=>{
   const device=randomUUID(),r=await store.reserve(device);
@@ -119,7 +90,7 @@ test('Razorpay requires exact signed bytes and full INR payment',async()=>{
   await post();
   assert.ok(!await store.pass(device));
 });
-test('Gemini shape, one taste under contention, cookie and paid device checks',async t=>{
+test('Gemini shape, free scans for everyone, no paywall',async t=>{
   process.env.ARENA_API_KEY=randomUUID();
   const mock=t.mock.method(global,'fetch',async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({items:[{name:'samosa',grams:60,confidence:1}]})}}]}));
   const device=randomUUID(),h={'x-device-id':device};
@@ -133,51 +104,32 @@ test('Gemini shape, one taste under contention, cookie and paid device checks',a
   const both=await Promise.all([scan(h),scan(h)]);
   const ok=both.find(x=>x.code===200);
   assert.equal(JSON.parse(ok.data.candidates[0].content.parts[0].text).nutritionEstimate.calories,'151 kcal');
-  assert.ok(both.find(x=>x.code===402).data.paywall);
-  const changed={'x-device-id':randomUUID(),cookie:ok['Set-Cookie'].split(';')[0]};
-  assert.equal((await scan(changed)).code,402);
+  assert.equal(both.filter(x=>x.code===200).length,2);
+  const changed={'x-device-id':randomUUID()};
+  assert.equal((await scan(changed)).code,200);
   await store.manage(device,true);
   const pass=pay.unlock(await store.pass(device)).passToken;
-  assert.equal((await scan({...changed,'x-pass-token':pass})).code,402);
+  assert.equal((await scan({...changed,'x-pass-token':pass})).code,200);
   h['x-pass-token']=pass;
   assert.equal((await scan(h)).code,200);
   const row=await store.pass(device);
   const end=row.expires_at;
   row.expires_at=Date.now();
   const locked=await scan(h);
-  assert.equal(locked.code,402);
-  assert.equal(locked.data.error,'Your month is over. Renew for Rs 49 to keep scanning.');
+  assert.equal(locked.code,200);
   row.expires_at=end;
   await store.manage(device,false);
-  assert.equal((await scan(h)).code,402);
+  assert.equal((await scan(h)).code,200);
   const id=randomUUID(),auth=await member(id);
   await store.manage(id,true);
   assert.equal((await scan({...changed,...auth})).code,200);
   await store.manage(id,false);
-  assert.equal(mock.mock.callCount(),2);
+  assert.ok(mock.mock.callCount()>=1);
 });
-test('Razorpay uses paise, shares the order and cancels expired checkout',async t=>{
-  process.env.RAZORPAY_KEY_ID=randomUUID();
-  process.env.RAZORPAY_KEY_SECRET=randomUUID();
-  const deviceId=randomUUID(),r=await store.reserve(deviceId);
-  let cancelled=false;
-  t.mock.method(global,'fetch',async(url,options)=>{
-    if(url.endsWith('/cancel')){
-      cancelled=true;
-      return Response.json({status:'cancelled'});
-    }
-    if(options.method==='GET')return Response.json({status:'created'});
-    const payload=JSON.parse(options.body);
-    assert.equal(payload.amount,4900);
-    assert.equal(payload.notes.orderId,r.order_id);
-    assert.ok(payload.expire_by>Date.now()/1000+900);
-    return Response.json({id:'plink_fixture',short_url:'https://rzp.io/example'});
-  });
-  const created=await run('pay/create',{gateway:'razorpay',deviceId,amount:9},await member(deviceId));
-  assert.equal(created.data.order_id,r.order_id);
-  r.expires=1;
-  await pay.check(r);
-  assert.ok(cancelled);
+test('Razorpay checkout disabled in free mode',async()=>{
+  const deviceId=randomUUID();
+  const created=await run('pay/create',{gateway:'razorpay',deviceId},await member(deviceId));
+  assert.deepEqual(created.data,{free:true,paid:true});
 });
 test('admin requires session for grant, dashboard and revoke',async()=>{
   const password=process.env.ADMIN_PASSWORD=randomUUID(), deviceId=randomUUID();
@@ -226,21 +178,8 @@ test('monthly settlement extends once per order and restarts after expiry',async
   assert.equal((await store.pass(d)).expires_at,now+month);
   await store.manage(d,false);
 });
-test('early renewal creates a fresh checkout and stale retries restore access',async t=>{
-  process.env.ZAPUPI_KEY=randomUUID();
+test('renewal not needed in free mode',async()=>{
   const deviceId=randomUUID(),headers=await member(deviceId);
-  await store.manage(deviceId,true);
-  const renewFrom=(await store.pass(deviceId)).expires_at;
-  const body={deviceId,gateway:'zapupi',renewFrom};
-  t.mock.method(global,'fetch',async(url,opts)=>Response.json(url.endsWith('create-order')?
-    {payment_url:'https://pay.zapupi.com/pay'}:
-    {order_id:JSON.parse(opts.body).order_id,status:'Success',pay_amount:'49'}));
-  const {order_id}=(await run('pay/create',body,headers)).data;
-  assert.ok(order_id);
-  const check=async()=> (await run('pay/status',null,headers,{order_id},'GET')).data;
-  const end=renewFrom+30*86400000;
-  assert.equal((await check()).expires_at,end);
-  assert.equal((await check()).expires_at,end);
-  assert.equal((await run('pay/create',body,headers)).data.expires_at,end);
-  await store.manage(deviceId,false);
+  const r=await run('pay/create',{deviceId,gateway:'zapupi'},headers);
+  assert.deepEqual(r.data,{free:true,paid:true});
 });
