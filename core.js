@@ -17,7 +17,12 @@
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
   function safeURL(value) {
-    try { const url = new URL(value, root.location?.origin || 'https://calcubite.vercel.app'); return url.protocol === 'https:' ? escapeHTML(url.href) : ''; } catch { return ''; }
+    // Guard missing values first: new URL(undefined, base) resolves to
+    // "<origin>/undefined", which then loads as a broken <img src>.
+    if (typeof value !== 'string') return '';
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === 'undefined' || trimmed === 'null') return '';
+    try { const url = new URL(trimmed, root.location?.origin || 'https://calcubite.vercel.app'); return url.protocol === 'https:' ? escapeHTML(url.href) : ''; } catch { return ''; }
   }
   function safeAnalysis(value) {
     if (typeof value === 'string') return escapeHTML(value);

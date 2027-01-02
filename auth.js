@@ -179,7 +179,7 @@ function updateUIForUser() {
       userAvatarElem.textContent = initial;
     }
   }
-  if (userTierElem) userTierElem.textContent = 'Rs 49/month';
+  if (userTierElem) userTierElem.textContent = 'Free for everyone';
   if (userProfileElem) userProfileElem.style.display = 'flex';
 }
 

@@ -39,7 +39,7 @@
     const renewFrom=current?.account&&current.paid?current.expires_at:undefined;
     const details=current?.expired?config.RENEWAL:renewFrom?
       'Add '+config.PASS_DAYS+' days to your current expiry on '+new Date(renewFrom).toLocaleDateString()+'.':
-      '1 free scan per device and network. A shared network may have used it already.';
+      'Free for everyone, unlimited scans.';
     const sheet=document.createElement('dialog');
     sheet.id='cb-checkout';
     sheet.setAttribute('aria-labelledby','pass-title');

@@ -21,7 +21,7 @@
     button.disabled=!!user.email;
     button.textContent=user.email||'Log in';
     logout.hidden=!user.email;
-    document.querySelector('#pass-badge span').textContent=cbPlan.FREE?'Free for everyone':(paid()?'Active · Renew':user.email?'Free plan':'1 free scan')+' · '+cbPlan.PLAN_LABEL;
+    document.querySelector('#pass-badge span').textContent=cbPlan.FREE?'Free for everyone':(paid()?'Active · Renew':user.email?'Free plan':'Free for everyone')+' · '+cbPlan.PLAN_LABEL;
   }
   async function refresh(){render(await request('session'));}
   function view(action){

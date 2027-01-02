@@ -95,9 +95,9 @@
       duel: 'I scanned two plates on CalcuBite — one scored ' + score + '/10, the other did not come close. Which one do you think won? ' + url + ' #CalcuBite',
       streak: 'Day ' + (extra.days || '?') + ' of scanning everything I eat with CalcuBite. No ads, just the truth about my food. Join the streak: ' + url + ' #CalcuBite',
       chai: 'Your daily chai with sugar is ~' + kcalStr + ' kcal. Two cups a day = a whole extra meal every week. I checked mine on CalcuBite: ' + url + ' #CalcuBite',
-      friend: 'I scanned my ' + name + ' — ' + score + '/10, ' + kcalStr + ' kcal. Scan yours and beat my score. Try one free scan: ' + url + ' #CalcuBite'
+      friend: 'I scanned my ' + name + ' — ' + score + '/10, ' + kcalStr + ' kcal. Scan yours and beat my score. Free for everyone: ' + url + ' #CalcuBite'
     };
-    if (!data || kind === 'generic') return 'Snap your food, know what\'s really in it. CalcuBite — 1 free scan: ' + APP_URL + ' #CalcuBite';
+    if (!data || kind === 'generic') return 'Snap your food, know what\'s really in it. CalcuBite — free for everyone: ' + APP_URL + ' #CalcuBite';
     // Auto-pick when no kind given: low score = shock, high score = win.
     if (!kind) kind = (score != null && score < 5) ? 'shock' : 'win';
     return map[kind] || map.win;
@@ -321,7 +321,7 @@
     ctx.fillStyle = '#FFF8E8'; ctx.font = '800 34px Inter, Arial, sans-serif';
     ctx.fillText('CalcuBite', 60, fy + 52);
     ctx.font = '500 26px Inter, Arial, sans-serif';
-    ctx.fillText('calcubite.vercel.app · 1 free scan', 60, fy + 92);
+    ctx.fillText('calcubite.vercel.app · Free for everyone', 60, fy + 92);
     ctx.fillStyle = '#CBB7FF'; ctx.font = '500 22px Inter, Arial, sans-serif';
     ctx.fillText('Estimate, not medical advice', 60, fy + 118);
     var qr = await loadImage('https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=' + encodeURIComponent(link));

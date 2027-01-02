@@ -40,6 +40,14 @@ test('public copy says free',()=>{
     assert.ok(text.includes('Free for everyone'));
     assert.doesNotMatch(text,/Rs 49\/month/);
   }
+  for(const file of ['auth.js','onboarding.js','diary.js','viral.js','account.js','paid.js','bosshere.html']) {
+    const text=readFileSync(require.resolve('../'+file),'utf8');
+    assert.doesNotMatch(text,/Rs 49\/month|1 free scan|one free scan/,file);
+  }
+  const onboarding=readFileSync(require.resolve('../onboarding.js'),'utf8');
+  assert.ok(onboarding.includes('Free for everyone'));
+  // Onboarding must show before a scan, never deferred onto the result.
+  assert.doesNotMatch(onboarding,/Defer until the first result/);
 });
 test('one concurrent reservation, replacement at eight minutes',async()=>{
   const d=randomUUID();

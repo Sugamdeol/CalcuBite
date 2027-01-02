@@ -59,7 +59,7 @@
       title: 'You\'re all set!',
       body: `
         <ul class="onb-list">
-          <li><i class="fas fa-bolt"></i> <strong>1 free scan</strong>, then Rs 49/month</li>
+          <li><i class="fas fa-bolt"></i> <strong>Free for everyone</strong> — unlimited scans, no payment</li>
           <li><i class="fas fa-mobile-screen"></i> <strong>Installable</strong> — add to your home screen for the full app feel</li>
           <li><i class="fas fa-wifi"></i> <strong>Works offline</strong> — the app itself loads without internet</li>
         </ul>
@@ -103,7 +103,7 @@
       nextBtn.innerHTML = step === STEPS.length - 1
         ? '<i class="fas fa-camera"></i> Start Scanning'
         : 'Next <i class="fas fa-arrow-right"></i>';
-      skipBtn.style.display = step === STEPS.length - 1 ? 'none' : 'block';
+      skipBtn.style.display = 'block'; // always dismissible, every step
     }
 
     function collectProfile() {
@@ -143,6 +143,10 @@
     });
     backBtn.addEventListener('click', () => { if (step > 0) { step--; render(); } });
     skipBtn.addEventListener('click', finish);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) finish(); });
+    document.addEventListener('keydown', function onKey(e) {
+      if (e.key === 'Escape' && document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); finish(); }
+    });
 
     render();
     return overlay;
@@ -152,14 +156,11 @@
     if (localStorage.getItem(FLAG)) return;
     // Demo deep link (?demo=dal/dosa/chai): no overlay at all.
     if (new URLSearchParams(location.search).get('demo')) return;
-    // Defer until the first result lands (or 60 s, whichever first),
-    // so a first-time visitor gets value before a form.
-    const started = Date.now();
-    const tick = () => {
-      if (document.getElementById('results')?.style.display === 'block' || Date.now() - started > 60000) { buildOverlay(); return; }
-      setTimeout(tick, 2000);
-    };
-    setTimeout(tick, 400);
+    // Show before the first scan, never over a scan result: if a result
+    // is already on screen, skip onboarding for this visit entirely
+    // (flag stays unset, so it can show on a fresh visit before scanning).
+    if (document.getElementById('results')?.style.display === 'block') return;
+    buildOverlay();
   });
 
   window.onboarding = { reset: () => localStorage.removeItem(FLAG) };

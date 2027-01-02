@@ -11,6 +11,10 @@ test('untrusted analysis cannot become executable markup',()=>{
   assert.equal({}.polluted,undefined); assert.equal(Object.hasOwn(clean,'__proto__'),false);
   assert.equal(cb.safeURL('javascript:alert(1)'), '');
 });
+test('safeURL never resolves missing values to /undefined',()=>{
+  for(const value of [undefined,null,'','   ','undefined','null',0,false,{}]) assert.equal(cb.safeURL(value),'');
+  assert.equal(cb.safeURL('https://example.com/a.png'),'https://example.com/a.png');
+});
 test('AI responses validate structure and fenced JSON',()=>{
   assert.equal(cb.parseAnalysis('```json\n{"nutritionEstimate":{"calories":"20 kcal"}}\n```').nutritionEstimate.calories,'20 kcal');
   for(const text of ['not json','[]','{}','null']) assert.throws(()=>cb.parseAnalysis(text));

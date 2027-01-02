@@ -543,7 +543,7 @@
     // footer — the card must carry the link back, or the viral loop ends here
     ctx.fillStyle = '#141414'; ctx.font = '600 30px Inter, Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('1 free scan · Rs 49/month — calcubite.vercel.app', 540, 990);
+    ctx.fillText('Free for everyone — calcubite.vercel.app', 540, 990);
     ctx.textAlign = 'left';
 
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
